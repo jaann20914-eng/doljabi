@@ -16,7 +16,17 @@ public class AuthController {
 
 	private final AuthService authService;
 
+	public record GoogleLoginRequest(@NotBlank String idToken) {
+	}
+
 	public record RefreshRequest(@NotBlank String refreshToken) {
+	}
+
+	/** 101. Google 로그인·자동 가입 */
+	@PostMapping("/google")
+	public ApiResponse<AuthService.LoginResponse> google(@Valid @RequestBody GoogleLoginRequest request) {
+		AuthService.LoginResponse res = authService.googleLogin(request.idToken());
+		return ApiResponse.ok(res.isNewUser() ? "가입이 완료되었습니다." : "로그인에 성공했습니다.", res);
 	}
 
 	/** 102. 토큰 재발급 */
