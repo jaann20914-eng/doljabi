@@ -8,6 +8,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.regex.Pattern;
 
 @Service
@@ -114,5 +115,20 @@ public class UserService {
 			}
 		}
 		return onboardingStatus(user);
+	}
+
+	public record ConsentResult(Instant agreedAt, boolean onboardingCompleted) {
+	}
+
+	/** 두 항목 모두 true 여야 저장한다. 이력으로 쌓는다. */
+	public ConsentResult saveConsents(Long userId, String version, boolean bodyInfo, boolean videoStorage) {
+		if (!bodyInfo || !videoStorage) {
+			throw new ApiException(ErrorCode.CONSENT_REQUIRED);
+		}
+		User user = getUser(userId);
+		Instant now = Instant.now();
+		consentRepository.save(UserConsent.of(userId, ConsentType.BODY_INFO, version, true, now));
+		consentRepository.save(UserConsent.of(userId, ConsentType.VIDEO_STORAGE, version, true, now));
+		return new ConsentResult(now, onboardingStatus(user).completed());
 	}
 }
