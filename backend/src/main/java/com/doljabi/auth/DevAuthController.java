@@ -1,6 +1,7 @@
 package com.doljabi.auth;
 
 import com.doljabi.common.ApiResponse;
+import com.doljabi.user.WithdrawCleanupScheduler;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class DevAuthController {
 
 	private final AuthService authService;
+	private final WithdrawCleanupScheduler withdrawCleanupScheduler;
 
 	public record DevLoginRequest(@NotBlank String googleSub, String email) {
 	}
@@ -29,5 +31,11 @@ public class DevAuthController {
 	public ApiResponse<AuthService.LoginResponse> devLogin(@Valid @RequestBody DevLoginRequest request) {
 		AuthService.LoginResponse res = authService.login(request.googleSub(), request.email());
 		return ApiResponse.ok(res.isNewUser() ? "가입이 완료되었습니다." : "로그인에 성공했습니다.", res);
+	}
+
+	/** 탈퇴 30일 삭제 스케줄러를 지금 실행 (로컬 테스트용). 삭제된 회원 수를 돌려준다. */
+	@PostMapping("/dev-withdraw-cleanup")
+	public ApiResponse<Integer> devWithdrawCleanup() {
+		return ApiResponse.ok("탈퇴 삭제 스케줄러를 실행했습니다.", withdrawCleanupScheduler.cleanup());
 	}
 }

@@ -13,6 +13,9 @@ import java.util.List;
 
 public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
+	/** 탈퇴 삭제용. video·analysis_request·analysis_result 는 DB FK ON DELETE CASCADE 로 같이 지워진다 */
+	void deleteByUserId(Long userId);
+
 	/** 701. 내 시도를 암장별로 묶어 집계. 비활성 암장도 포함, 최근 방문순. */
 	@Query("""
 			select new com.doljabi.record.GymRecordStat(g.id, g.name, count(a),
