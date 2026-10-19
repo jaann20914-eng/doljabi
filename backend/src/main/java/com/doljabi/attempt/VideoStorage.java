@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -39,5 +40,13 @@ public class VideoStorage {
 	/** 저장소에 접근 가능한지. false 면 STORAGE_UNAVAILABLE 로 응답한다. */
 	public boolean isAvailable() {
 		return stub;
+	}
+
+	/**
+	 * 객체 삭제 (탈퇴 30일 경과). 실패하면 예외를 던져 호출자가 다음 실행으로 미룬다.
+	 * S3 연동 전에는 올라간 객체가 없으므로 아무것도 안 한다.
+	 */
+	public void deleteObjects(List<String> s3Keys) {
+		// S3 연동(-85) 때 DeleteObjects 호출로 교체
 	}
 }
