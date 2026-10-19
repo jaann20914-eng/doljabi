@@ -1,8 +1,10 @@
 package com.doljabi.user;
 
 import com.doljabi.auth.AuthUser;
+import com.doljabi.auth.RefreshTokenStore;
 import com.doljabi.common.ApiResponse;
 import com.doljabi.common.Times;
+import com.doljabi.leaderboard.LeaderboardCache;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -27,6 +30,8 @@ import java.time.OffsetDateTime;
 public class UserController {
 
 	private final UserService userService;
+	private final RefreshTokenStore refreshTokenStore;
+	private final LeaderboardCache leaderboardCache;
 
 	public record MeResponse(Long userId, String nickname, String email, UserStatus status,
 			OnboardingStatus onboarding, OffsetDateTime createdAt) {
@@ -66,6 +71,19 @@ public class UserController {
 		OnboardingStatus status = userService.changeNickname(auth.userId(), request.nickname());
 		return ApiResponse.ok("닉네임이 저장되었습니다.",
 				new NicknameResponse(request.nickname().strip(), status.completed()));
+	}
+
+	public record WithdrawResponse(OffsetDateTime withdrawRequestedAt, OffsetDateTime scheduledDeleteAt) {
+	}
+
+	/** 205. 회원 탈퇴 (30일 유예). 커밋 뒤 Refresh 토큰 폐기 + 리더보드 캐시 전체 삭제 (명세 801). */
+	@DeleteMapping("/me")
+	public ApiResponse<WithdrawResponse> withdraw(@AuthenticationPrincipal AuthUser auth) {
+		UserService.WithdrawResult r = userService.withdraw(auth.userId());
+		refreshTokenStore.delete(auth.userId());
+		leaderboardCache.evictAll();
+		return ApiResponse.ok("탈퇴가 접수되었습니다. 30일 안에 다시 로그인하면 복구됩니다.",
+				new WithdrawResponse(Times.kst(r.withdrawRequestedAt()), Times.kst(r.scheduledDeleteAt())));
 	}
 
 	public record ConsentRequest(@NotBlank @Size(max = 20) String version,
