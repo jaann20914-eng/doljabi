@@ -42,7 +42,15 @@ public enum ErrorCode {
 	WATERMARK_NOT_ALLOWED(HttpStatus.UNPROCESSABLE_CONTENT, "성공 워터마크는 완등 영상에만 넣을 수 있습니다."),
 	VIDEO_NOT_UPLOADED(HttpStatus.UNPROCESSABLE_CONTENT, "영상 업로드가 끝나지 않았습니다."),
 	VIDEO_ALREADY_UPLOADED(HttpStatus.CONFLICT, "이미 업로드된 영상입니다."),
-	STORAGE_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+	STORAGE_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+	// 분석
+	MARKER_NOT_FOUND(HttpStatus.UNPROCESSABLE_CONTENT, "분석할 구간을 찾지 못했습니다."),
+	VIDEO_NOT_READY(HttpStatus.CONFLICT, "영상을 올리는 중입니다. 잠시 후 다시 시도해 주세요."),
+	ANALYSIS_IN_PROGRESS(HttpStatus.CONFLICT, "분석이 진행 중입니다."),
+	ANALYSIS_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 분석이 완료된 시도입니다."),
+	ANALYSIS_NOT_FOUND(HttpStatus.NOT_FOUND, "분석 기록이 없습니다."),
+	ANALYSIS_FAILED(HttpStatus.BAD_GATEWAY, "죄송합니다. 분석할 수 없습니다. 기록에서 다시 요청해 주세요."),
+	ANALYSIS_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "죄송합니다. 분석할 수 없습니다. 기록에서 다시 요청해 주세요.");
 
 	private final HttpStatus status;
 	private final String message;
