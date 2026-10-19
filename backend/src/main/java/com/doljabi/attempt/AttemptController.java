@@ -10,6 +10,7 @@ import com.doljabi.common.ApiResponse;
 import com.doljabi.common.ErrorCode;
 import com.doljabi.common.Times;
 import com.doljabi.gym.GymColorGrade;
+import com.doljabi.leaderboard.LeaderboardCache;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class AttemptController {
 	private final AttemptService attemptService;
 	private final VideoStorage videoStorage;
 	private final AnalysisRequestRepository analysisRequestRepository;
+	private final LeaderboardCache leaderboardCache;
 
 	public record VideoMeta(String contentType, Long sizeBytes) {
 	}
@@ -66,6 +68,9 @@ public class AttemptController {
 		Attempt a = created.attempt();
 		Video v = created.video();
 		VideoUpload upload = presign(v);
+		if (a.countsForLeaderboard()) {                                   // 처리 순서 12: 커밋 뒤 캐시 무효화
+			leaderboardCache.evict(a.getColorGrade().getVGrade());
+		}
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.created("시도가 기록되었습니다.",
 				new CreateResponse(a.getId(), a.getResult(), a.countsForLeaderboard(), upload)));
 	}
