@@ -37,7 +37,12 @@ public enum ErrorCode {
 	PROBLEM_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "선택한 문제가 암장·색과 맞지 않습니다."),
 	INVALID_ATTEMPT_TIMING(HttpStatus.UNPROCESSABLE_CONTENT, "녹화 시간 정보가 올바르지 않습니다."),
 	UPLOAD_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "업로드 영상은 3분 이하만 분석할 수 있습니다."),
-	FILE_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT, "영상은 2GB 이하만 올릴 수 있습니다.");
+	FILE_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT, "영상은 2GB 이하만 올릴 수 있습니다."),
+	ATTEMPT_NOT_FOUND(HttpStatus.NOT_FOUND, "시도 기록을 찾을 수 없습니다."),
+	WATERMARK_NOT_ALLOWED(HttpStatus.UNPROCESSABLE_CONTENT, "성공 워터마크는 완등 영상에만 넣을 수 있습니다."),
+	VIDEO_NOT_UPLOADED(HttpStatus.UNPROCESSABLE_CONTENT, "영상 업로드가 끝나지 않았습니다."),
+	VIDEO_ALREADY_UPLOADED(HttpStatus.CONFLICT, "이미 업로드된 영상입니다."),
+	STORAGE_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
 
 	private final HttpStatus status;
 	private final String message;

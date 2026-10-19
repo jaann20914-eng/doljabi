@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** gym_color_grade 테이블: 암장별 색 → V등급 환산표 (시드). */
 @Entity
@@ -27,7 +29,8 @@ public class GymColorGrade {
 	@Column(name = "color_name", nullable = false, length = 30)
 	private String colorName;
 
-	@Column(name = "color_hex", nullable = false, columnDefinition = "char(7)")
+	@JdbcTypeCode(SqlTypes.CHAR)   // DB 는 CHAR(7). 타입 코드를 맞춰야 ddl-auto=validate 를 통과한다
+	@Column(name = "color_hex", nullable = false, length = 7)
 	private String colorHex;
 
 	@Column(name = "v_grade", nullable = false)

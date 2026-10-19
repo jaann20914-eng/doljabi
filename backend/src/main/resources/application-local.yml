@@ -4,3 +4,7 @@ spring:
     locations: classpath:db/migration,classpath:db/seed   # 샘플 암장 데이터까지 적재
   jpa:
     show-sql: true
+
+doljabi:
+  storage:
+    stub: true   # S3 없이 가짜 업로드 URL·업로드 확인 (VideoStorage 참고)
