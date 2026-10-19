@@ -4,6 +4,7 @@ import com.doljabi.common.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,5 +34,12 @@ public class AuthController {
 	@PostMapping("/refresh")
 	public ApiResponse<AuthService.Tokens> refresh(@Valid @RequestBody RefreshRequest request) {
 		return ApiResponse.ok("토큰이 재발급되었습니다.", authService.refresh(request.refreshToken()));
+	}
+
+	/** 103. 로그아웃 */
+	@PostMapping("/logout")
+	public ApiResponse<Void> logout(@AuthenticationPrincipal AuthUser user) {
+		authService.logout(user.userId());
+		return ApiResponse.ok("로그아웃되었습니다.", null);
 	}
 }
