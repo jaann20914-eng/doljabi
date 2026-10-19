@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 로그인·재발급. DB 작업은 UserService(트랜잭션) 가 하고, 커밋이 끝난 뒤 여기서 토큰을 발급하고 Redis 에 저장한다.
+ * 로그인·재발급·로그아웃. DB 작업은 UserService(트랜잭션) 가 하고, 커밋이 끝난 뒤 여기서 토큰을 발급하고 Redis 에 저장한다.
  * (로그인 API 처리 순서 8→9: "DB 커밋 이후 Redis 저장")
  */
 @Service
@@ -54,6 +54,10 @@ public class AuthService {
 			throw new ApiException(ErrorCode.INVALID_REFRESH_TOKEN);
 		}
 		return issueAndStore(user.getId());   // 회전: 이전 Refresh 토큰은 즉시 무효
+	}
+
+	public void logout(Long userId) {
+		refreshTokenStore.delete(userId);   // 이미 없어도 200 (멱등)
 	}
 
 	private Tokens issueAndStore(Long userId) {
