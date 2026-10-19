@@ -32,7 +32,12 @@ public enum ErrorCode {
 	GYM_NOT_FOUND(HttpStatus.NOT_FOUND, "암장을 찾을 수 없습니다."),
 	COLOR_NOT_IN_GYM(HttpStatus.UNPROCESSABLE_CONTENT, "이 암장의 색이 아닙니다."),
 	PROBLEM_NOT_FOUND(HttpStatus.NOT_FOUND, "문제를 찾을 수 없습니다."),
-	ROUTE_ANSWER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 문제는 정답지가 없어요.");
+	ROUTE_ANSWER_NOT_FOUND(HttpStatus.NOT_FOUND, "이 문제는 정답지가 없어요."),
+	// 시도
+	PROBLEM_MISMATCH(HttpStatus.UNPROCESSABLE_CONTENT, "선택한 문제가 암장·색과 맞지 않습니다."),
+	INVALID_ATTEMPT_TIMING(HttpStatus.UNPROCESSABLE_CONTENT, "녹화 시간 정보가 올바르지 않습니다."),
+	UPLOAD_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "업로드 영상은 3분 이하만 분석할 수 있습니다."),
+	FILE_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT, "영상은 2GB 이하만 올릴 수 있습니다.");
 
 	private final HttpStatus status;
 	private final String message;
