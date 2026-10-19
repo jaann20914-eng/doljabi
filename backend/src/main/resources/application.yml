@@ -1,0 +1,41 @@
+# 값은 환경변수로 덮어쓴다. ${이름:기본값} 형식. 기본값은 infra/local/.env.example 의 로컬 개발값과 같다.
+spring:
+  application:
+    name: doljabi
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:doljabi}
+    username: ${POSTGRES_USER:doljabi}
+    password: ${POSTGRES_PASSWORD:local-dev-password}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # 테이블은 Flyway 가 만든다. JPA 는 엔티티와 테이블이 맞는지 검사만 한다.
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:local-dev-password}
+  jackson:
+    time-zone: Asia/Seoul
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      base-path: /api/actuator   # Nginx 가 /api/ 만 넘겨주므로 헬스체크도 그 아래에 둔다
+      exposure:
+        include: health
+
+doljabi:
+  token:
+    # 로그인 토큰은 랜덤 문자열이고 Redis 에 저장한다. 아래는 Redis TTL.
+    access-ttl: 1h
+    refresh-ttl: 14d
+  google:
+    client-id: ${GOOGLE_WEB_CLIENT_ID:}
+  gym:
+    nearby-radius-m: 1000
+  ai:
+    base-url: ${AI_SERVER_URL:http://localhost:8000}
