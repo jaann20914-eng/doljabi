@@ -50,7 +50,9 @@ public enum ErrorCode {
 	ANALYSIS_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 분석이 완료된 시도입니다."),
 	ANALYSIS_NOT_FOUND(HttpStatus.NOT_FOUND, "분석 기록이 없습니다."),
 	ANALYSIS_FAILED(HttpStatus.BAD_GATEWAY, "죄송합니다. 분석할 수 없습니다. 기록에서 다시 요청해 주세요."),
-	ANALYSIS_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "죄송합니다. 분석할 수 없습니다. 기록에서 다시 요청해 주세요.");
+	ANALYSIS_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "죄송합니다. 분석할 수 없습니다. 기록에서 다시 요청해 주세요."),
+	// 기록
+	INVALID_DATE_RANGE(HttpStatus.UNPROCESSABLE_CONTENT, "조회 기간이 올바르지 않습니다.");
 
 	private final HttpStatus status;
 	private final String message;
