@@ -16,7 +16,8 @@ class TokenServiceTest {
 
 	private static final DoljabiProperties PROPS = new DoljabiProperties(
 			new DoljabiProperties.Token(Duration.ofHours(1), Duration.ofDays(14)),
-			new DoljabiProperties.Google(""), new DoljabiProperties.Gym(1000), new DoljabiProperties.Ai(""));
+			new DoljabiProperties.Google(""), new DoljabiProperties.Gym(1000), new DoljabiProperties.Ai(""),
+			new DoljabiProperties.Storage(true, "", "", "", "", ""));
 
 	private final TokenService service = new TokenService(null, PROPS);   // Redis 는 안 쓰는 메서드만 호출
 

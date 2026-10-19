@@ -39,3 +39,12 @@ doljabi:
     nearby-radius-m: 1000
   ai:
     base-url: ${AI_SERVER_URL:http://localhost:8000}
+  storage:
+    # S3 (SDK 없이 SigV4 직접 서명, storage/S3Signer). 값이 비면 저장소 없음 → STORAGE_UNAVAILABLE.
+    # local 프로필은 stub: true 로 S3 없이 동작한다. MinIO 로 시험하려면 S3_ENDPOINT=http://localhost:9000 + stub=false.
+    stub: false
+    bucket: ${S3_BUCKET:}
+    region: ${AWS_REGION:ap-northeast-2}
+    access-key: ${AWS_ACCESS_KEY_ID:}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:}
+    endpoint: ${S3_ENDPOINT:}   # 비우면 https://{bucket}.s3.{region}.amazonaws.com, 있으면 {endpoint}/{bucket} (path-style)
