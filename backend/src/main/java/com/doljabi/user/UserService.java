@@ -8,6 +8,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.regex.Pattern;
 
@@ -115,6 +116,21 @@ public class UserService {
 			}
 		}
 		return onboardingStatus(user);
+	}
+
+	public static final Duration WITHDRAW_GRACE = Duration.ofDays(30);
+
+	public record WithdrawResult(Instant withdrawRequestedAt, Instant scheduledDeleteAt) {
+	}
+
+	/** 205. 탈퇴 요청. 이미 유예 중이면 그 시각 그대로 200 (멱등). 토큰 폐기는 커밋 뒤 호출자가 한다. */
+	public WithdrawResult withdraw(Long userId) {
+		User user = getUser(userId);
+		if (user.getStatus() != UserStatus.WITHDRAW_PENDING) {
+			user.requestWithdraw(Instant.now());
+		}
+		Instant at = user.getWithdrawRequestedAt();
+		return new WithdrawResult(at, at.plus(WITHDRAW_GRACE));
 	}
 
 	public record ConsentResult(Instant agreedAt, boolean onboardingCompleted) {

@@ -69,6 +69,20 @@ public class User {
 		this.withdrawRequestedAt = null;
 	}
 
+	/** 탈퇴 요청: 30일 유예 시작 (P-03). 실제 삭제는 스케줄러가 한다. */
+	public void requestWithdraw(Instant now) {
+		this.status = UserStatus.WITHDRAW_PENDING;
+		this.withdrawRequestedAt = now;
+	}
+
+	/** 30일 경과 삭제: google_sub·탈퇴 시각만 남기고 개인정보를 비운다 (재가입 식별용) */
+	public void markDeleted() {
+		this.status = UserStatus.DELETED;
+		this.nickname = null;
+		this.email = null;
+		this.onboardingCompleted = false;
+	}
+
 	public void changeNickname(String nickname) {
 		this.nickname = nickname;
 	}

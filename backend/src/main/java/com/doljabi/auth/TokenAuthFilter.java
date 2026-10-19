@@ -42,7 +42,7 @@ public class TokenAuthFilter extends OncePerRequestFilter {
 		try {
 			Long userId = tokenService.parseAccess(header.substring("Bearer ".length()));
 			User user = userRepository.findById(userId)
-					.filter(u -> u.getStatus() != UserStatus.DELETED)
+					.filter(u -> u.getStatus() == UserStatus.ACTIVE)   // 탈퇴 유예(WITHDRAW_PENDING)·DELETED 는 전부 401 (명세 205)
 					.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
 			AuthUser principal = new AuthUser(user.getId(), user.isOnboardingCompleted());
 			var authentication = new UsernamePasswordAuthenticationToken(
