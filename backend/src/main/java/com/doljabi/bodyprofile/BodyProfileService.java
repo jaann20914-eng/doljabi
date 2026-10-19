@@ -1,5 +1,6 @@
 package com.doljabi.bodyprofile;
 
+import com.doljabi.attempt.VideoStorage;
 import com.doljabi.common.ApiException;
 import com.doljabi.common.ErrorCode;
 import com.doljabi.user.User;
@@ -10,14 +11,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class BodyProfileService {
 
+	static final long TPOSE_MAX_BYTES = 10L * 1024 * 1024;              // 10MB (명세 303)
+	public static final Duration TPOSE_URL_TTL = Duration.ofMinutes(10);  // 업로드·조회 URL 수명
+	private static final Map<String, String> IMAGE_EXT = Map.of("image/jpeg", "jpg", "image/png", "png");
+
 	private final BodyProfileRepository bodyProfileRepository;
 	private final UserService userService;
+	private final VideoStorage videoStorage;
 
 	/** PUT 요청 본문. gender 는 값 오류를 422 로 내리기 위해 문자열로 받는다. */
 	public record Input(BigDecimal heightCm, BigDecimal weightKg, BigDecimal armSpanCm,
@@ -55,6 +65,51 @@ public class BodyProfileService {
 		profile = bodyProfileRepository.saveAndFlush(profile);
 		boolean completed = userService.onboardingStatus(user).completed();
 		return new Saved(profile, completed);
+	}
+
+	// ---- T자 사진 (명세 303, 304) ----
+
+	public record UploadUrl(String uploadUrl, String imageKey, Instant expiresAt) {
+	}
+
+	/** 303. 업로드 URL 발급 (10분). 서버는 파일을 받지 않는다. */
+	@Transactional(readOnly = true)
+	public UploadUrl tposeUploadUrl(Long userId, String contentType, Long sizeBytes) {
+		String ext = IMAGE_EXT.get(contentType);
+		if (ext == null) {
+			throw new ApiException(ErrorCode.UNSUPPORTED_FILE_TYPE);
+		}
+		if (sizeBytes <= 0 || sizeBytes > TPOSE_MAX_BYTES) {
+			throw new ApiException(ErrorCode.FILE_TOO_LARGE, "사진은 10MB 이하만 올릴 수 있습니다.");
+		}
+		get(userId);                                                          // 404 BODY_PROFILE_NOT_FOUND
+		String key = "tpose/" + userId + "/" + UUID.randomUUID() + "." + ext;   // 키에 userId → 등록 때 소유자 확인
+		String url = videoStorage.presignPut(key, contentType, TPOSE_URL_TTL)
+				.orElseThrow(() -> new ApiException(ErrorCode.STORAGE_UNAVAILABLE));
+		return new UploadUrl(url, key, Instant.now().plus(TPOSE_URL_TTL));
+	}
+
+	/** previousKey: 커밋 뒤 지울 이전 객체 (없으면 null) */
+	public record TposeSaved(boolean replaced, Instant uploadedAt, String previousKey) {
+	}
+
+	/** 304. 등록. S3 에 실제로 있는지(크기·형식) 확인한 뒤에만 저장한다. 이전 객체 삭제는 커밋 뒤 호출자가 한다. */
+	public TposeSaved registerTpose(Long userId, String imageKey) {
+		if (!imageKey.startsWith("tpose/" + userId + "/")) {
+			throw new ApiException(ErrorCode.FORBIDDEN);                       // 남의 경로
+		}
+		BodyProfile profile = get(userId);
+		VideoStorage.ObjectMeta meta = videoStorage.head(imageKey)
+				.orElseThrow(() -> new ApiException(ErrorCode.IMAGE_NOT_UPLOADED));
+		boolean sizeOk = meta.sizeBytes() == VideoStorage.SIZE_UNKNOWN
+				|| (meta.sizeBytes() > 0 && meta.sizeBytes() <= TPOSE_MAX_BYTES);
+		boolean typeOk = meta.contentType() == null || IMAGE_EXT.containsKey(meta.contentType());
+		if (!sizeOk || !typeOk) {
+			throw new ApiException(ErrorCode.IMAGE_NOT_UPLOADED);
+		}
+		Instant now = Instant.now();
+		String previous = profile.replaceTpose(imageKey, now);
+		return new TposeSaved(previous != null, now, previous == null || previous.equals(imageKey) ? null : previous);
 	}
 
 	private static BigDecimal require(BigDecimal value, String label, int min, int max, String unit) {
