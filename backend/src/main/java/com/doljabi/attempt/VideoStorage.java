@@ -60,10 +60,14 @@ public class VideoStorage {
 
 	/** Presigned PUT URL (Content-Type 고정). 발급할 수 없으면 empty (시도 저장 API 는 그래도 201, uploadUrl = null). */
 	public Optional<String> presignPut(String s3Key, String contentType) {
+		return presignPut(s3Key, contentType, UPLOAD_URL_TTL);
+	}
+
+	public Optional<String> presignPut(String s3Key, String contentType, Duration ttl) {
 		if (stub) {
 			return Optional.of("https://stub.invalid/" + s3Key);
 		}
-		return signer == null ? Optional.empty() : Optional.of(signer.presign("PUT", s3Key, UPLOAD_URL_TTL, contentType));
+		return signer == null ? Optional.empty() : Optional.of(signer.presign("PUT", s3Key, ttl, contentType));
 	}
 
 	/** Presigned GET URL (T자 사진 조회 등). */

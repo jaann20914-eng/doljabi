@@ -74,6 +74,15 @@ public class BodyProfile {
 		return p;
 	}
 
+	/** T자 사진 등록·교체. 이전 키를 돌려준다 (커밋 뒤 S3 삭제용). 사진이 바뀌면 분절 길이는 비운다 (명세 304). */
+	public String replaceTpose(String imageKey, Instant uploadedAt) {
+		String previous = this.tposeImageKey;
+		this.tposeImageKey = imageKey;
+		this.tposeUploadedAt = uploadedAt;
+		this.segmentLengths = null;
+		return previous;
+	}
+
 	/** PUT: 본문이 프로필 전체를 대신한다. T자 사진 컬럼은 건드리지 않는다. */
 	public void replace(BigDecimal heightCm, BigDecimal weightKg, BigDecimal armSpanCm, boolean armSpanEstimated,
 			BigDecimal gripStrengthKg, Short age, Gender gender) {
