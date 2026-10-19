@@ -8,3 +8,5 @@ spring:
 doljabi:
   storage:
     stub: true   # S3 없이 가짜 업로드 URL·업로드 확인 (VideoStorage 참고)
+  ai:
+    mock: true   # AI 서버 없이 가짜 분석 결과 (MockAiAnalyzeClient 참고)
