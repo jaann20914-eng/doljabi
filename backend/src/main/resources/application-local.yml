@@ -1,0 +1,6 @@
+# 로컬 개발 프로필: SPRING_PROFILES_ACTIVE=local 또는 --spring.profiles.active=local
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed   # 샘플 암장 데이터까지 적재
+  jpa:
+    show-sql: true
