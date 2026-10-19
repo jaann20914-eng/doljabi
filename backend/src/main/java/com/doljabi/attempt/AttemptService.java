@@ -68,6 +68,62 @@ public class AttemptService {
 		return new Created(attempt, video);
 	}
 
+	/** 내 시도만. 없으면 404, 남의 것이면 403 (자원 존재 여부를 알리지 않는다는 공통 규칙은 404 → 403 순서로 충족). */
+	@Transactional(readOnly = true)
+	public Attempt getOwned(Long userId, Long attemptId) {
+		Attempt attempt = attemptRepository.findById(attemptId)
+				.orElseThrow(() -> new ApiException(ErrorCode.ATTEMPT_NOT_FOUND));
+		if (!attempt.getUserId().equals(userId)) {
+			throw new ApiException(ErrorCode.FORBIDDEN);
+		}
+		return attempt;
+	}
+
+	public Video getVideo(Long attemptId) {
+		return videoRepository.findByAttemptId(attemptId)
+				.orElseThrow(() -> new ApiException(ErrorCode.ATTEMPT_NOT_FOUND));
+	}
+
+	/**
+	 * 502. 업로드 완료 보고. S3 에 객체가 있는지 직접 확인한 뒤에만 UPLOADED 로 바꾼다.
+	 * 이미 UPLOADED 면 그대로 돌려준다(멱등).
+	 */
+	public Video confirmUpload(Long userId, Long attemptId, BigDecimal durationSec, boolean watermarked,
+			VideoStorage storage) {
+		Attempt attempt = getOwned(userId, attemptId);
+		Video video = getVideo(attemptId);
+		if (video.getStatus() == VideoStatus.UPLOADED) {
+			return video;
+		}
+		if (durationSec == null || durationSec.signum() <= 0) {
+			throw new ApiException(ErrorCode.INVALID_REQUEST);
+		}
+		if (watermarked && attempt.getResult() != AttemptResult.TOPPED) {
+			throw new ApiException(ErrorCode.WATERMARK_NOT_ALLOWED);
+		}
+		if (!storage.isAvailable()) {
+			throw new ApiException(ErrorCode.STORAGE_UNAVAILABLE);
+		}
+		long size = storage.objectSize(video.getS3Key())
+				.orElseThrow(() -> new ApiException(ErrorCode.VIDEO_NOT_UPLOADED));
+		if (size == VideoStorage.SIZE_UNKNOWN) {   // stub 모드: 앱이 보고한 크기를 그대로 둔다
+			size = video.getSizeBytes() == null ? 0 : video.getSizeBytes();
+		}
+		video.markUploaded(size, durationSec, watermarked, Instant.now());
+		return video;
+	}
+
+	/** 503. PENDING 영상만 같은 키로 URL 재발급. 발급 자체는 트랜잭션 밖(컨트롤러)에서. */
+	@Transactional(readOnly = true)
+	public Video getPendingVideo(Long userId, Long attemptId) {
+		getOwned(userId, attemptId);
+		Video video = getVideo(attemptId);
+		if (video.getStatus() == VideoStatus.UPLOADED) {
+			throw new ApiException(ErrorCode.VIDEO_ALREADY_UPLOADED);
+		}
+		return video;
+	}
+
 	/** 값 자체의 형식 (400) */
 	private static void validateShape(Input in) {
 		boolean ok = in.gymId() != null && in.colorGradeId() != null && in.mode() != null && in.source() != null
