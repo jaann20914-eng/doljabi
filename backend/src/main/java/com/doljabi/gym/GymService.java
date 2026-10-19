@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +22,8 @@ public class GymService {
 
 	private final GymRepository gymRepository;
 	private final GymColorGradeRepository colorGradeRepository;
+	private final ProblemRepository problemRepository;
+	private final RouteAnswerRepository routeAnswerRepository;
 	private final DoljabiProperties props;
 
 	public record GymWithDistance(Gym gym, Integer distanceM) {
@@ -70,6 +74,35 @@ public class GymService {
 	public List<GymColorGrade> colors(Long gymId) {
 		getActiveGym(gymId);
 		return colorGradeRepository.findAllByGymIdOrderBySortOrder(gymId);
+	}
+
+	public record ProblemWithAnswer(Problem problem, boolean hasAnswer) {
+	}
+
+	/** 404. 문제 목록 + 정답지 유무 */
+	public List<ProblemWithAnswer> problems(Long gymId, Long colorGradeId) {
+		getActiveGym(gymId);
+		List<Problem> problems;
+		if (colorGradeId == null) {
+			problems = problemRepository.findAllByGymIdAndActiveTrueOrderByWallSectionAscNameAsc(gymId);
+		}
+		else {
+			colorGradeRepository.findByIdAndGymId(colorGradeId, gymId)
+					.orElseThrow(() -> new ApiException(ErrorCode.COLOR_NOT_IN_GYM));
+			problems = problemRepository.findAllByGymIdAndColorGradeIdAndActiveTrueOrderByWallSectionAscNameAsc(gymId, colorGradeId);
+		}
+		Set<Long> withAnswer = problems.isEmpty() ? Set.of()
+				: routeAnswerRepository.findProblemIdsWithAnswer(problems.stream().map(Problem::getId).toList())
+						.stream().collect(Collectors.toSet());
+		return problems.stream().map(p -> new ProblemWithAnswer(p, withAnswer.contains(p.getId()))).toList();
+	}
+
+	/** 405. 정답지 (선로드) */
+	public RouteAnswer routeAnswer(Long problemId) {
+		problemRepository.findByIdAndActiveTrue(problemId)
+				.orElseThrow(() -> new ApiException(ErrorCode.PROBLEM_NOT_FOUND));
+		return routeAnswerRepository.findById(problemId)
+				.orElseThrow(() -> new ApiException(ErrorCode.ROUTE_ANSWER_NOT_FOUND));
 	}
 
 	private static void validateCoordinate(double latitude, double longitude) {
