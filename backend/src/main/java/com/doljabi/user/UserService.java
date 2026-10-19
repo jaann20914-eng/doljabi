@@ -4,13 +4,19 @@ import com.doljabi.bodyprofile.BodyProfileRepository;
 import com.doljabi.common.ApiException;
 import com.doljabi.common.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class UserService {
+
+	/** 앞뒤 공백 제거 후 2~12자, 한글·영문·숫자·밑줄만 */
+	private static final Pattern NICKNAME = Pattern.compile("^[가-힣A-Za-z0-9_]{2,12}$");
 
 	private final UserRepository userRepository;
 	private final UserConsentRepository consentRepository;
@@ -70,5 +76,43 @@ public class UserService {
 		return consentRepository.findTopByUserIdAndConsentTypeOrderByAgreedAtDesc(userId, type)
 				.map(UserConsent::isAgreed)
 				.orElse(false);
+	}
+
+	public record NicknameCheck(String nickname, boolean available, String reason) {
+	}
+
+	/** 닉네임 중복 확인. 형식 위반·중복도 200 으로 내려주므로 예외 대신 결과 객체를 돌려준다. */
+	@Transactional(readOnly = true)
+	public NicknameCheck checkNickname(Long userId, String raw) {
+		String nickname = raw == null ? "" : raw.strip();
+		if (!NICKNAME.matcher(nickname).matches()) {
+			return new NicknameCheck(nickname, false, "INVALID_FORMAT");
+		}
+		if (userRepository.existsNicknameTakenByOther(nickname, userId)) {
+			return new NicknameCheck(nickname, false, "DUPLICATED");
+		}
+		return new NicknameCheck(nickname, true, null);
+	}
+
+	/** 닉네임 등록·변경. 돌려주는 값은 온보딩 완료 여부. */
+	public OnboardingStatus changeNickname(Long userId, String raw) {
+		String nickname = raw == null ? "" : raw.strip();
+		if (!NICKNAME.matcher(nickname).matches()) {
+			throw new ApiException(ErrorCode.INVALID_NICKNAME);
+		}
+		User user = getUser(userId);
+		if (!nickname.equals(user.getNickname())) {
+			if (userRepository.existsNicknameTakenByOther(nickname, userId)) {
+				throw new ApiException(ErrorCode.NICKNAME_DUPLICATED);
+			}
+			user.changeNickname(nickname);
+			try {
+				userRepository.flush();   // UNIQUE 인덱스 위반(동시 요청)도 같은 코드로 바꾸기 위해 지금 반영한다
+			}
+			catch (DataIntegrityViolationException e) {
+				throw new ApiException(ErrorCode.NICKNAME_DUPLICATED);
+			}
+		}
+		return onboardingStatus(user);
 	}
 }
