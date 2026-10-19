@@ -21,6 +21,13 @@ spring:
 server:
   port: 8080
 
+springdoc:
+  # Nginx 가 /api/ 만 넘겨주므로 문서도 그 아래에 둔다. UI: /api/docs → /api/swagger-ui/index.html, JSON: /api/v3/api-docs
+  api-docs:
+    path: /api/v3/api-docs
+  swagger-ui:
+    path: /api/docs
+
 management:
   endpoints:
     web:
