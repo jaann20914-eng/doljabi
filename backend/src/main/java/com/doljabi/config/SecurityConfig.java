@@ -38,7 +38,7 @@ public class SecurityConfig {
 								"/api/v1/auth/google", "/api/v1/auth/refresh", "/api/v1/auth/dev-login",
 								"/api/v1/auth/dev-withdraw-cleanup",
 								"/api/actuator/health",
-								"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
+								"/api/docs", "/api/swagger-ui/**", "/api/v3/api-docs/**")   // springdoc 경로 (application.yml)
 						.permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(e -> e
