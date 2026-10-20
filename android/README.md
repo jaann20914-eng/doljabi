@@ -57,6 +57,28 @@ app/src/main/java/com/doljabi/app/
 - 여러 기능이 같이 쓰는 코드(서버 연결, 공통 컴포넌트)는 `core/` 아래에 둬요.
 - ViewModel 은 `@HiltViewModel class XxxViewModel @Inject constructor(...)` 로 만들어요.
 
+## 서명 (S15P31A203-109)
+
+`android/local.properties` 에 아래 값을 넣어요. 이 파일은 커밋되지 않고, Jenkins 는 같은 이름의 환경변수를 읽어요 (`infra/SECRETS.md` §3).
+경로는 `/` 로 써요 (`\` 를 쓰면 `\\` 로 두 번 써야 해요).
+
+```properties
+# 팀 공용 debug 키 (필수). Google 로그인은 이 키로 서명한 앱만 돼요
+DEBUG_KEYSTORE_PATH=C:/doljabi-keys/doljabi-debug.jks
+
+# release 키 (선택). 로컬에서 서명된 release APK·AAB 를 만들 때만
+KEYSTORE_PATH=
+KEYSTORE_PASSWORD=
+KEY_ALIAS=
+KEY_PASSWORD=
+```
+
+- `DEBUG_KEYSTORE_PATH` 가 없으면 빌드할 때 경고가 뜨고 그 PC 기본 debug 키로 서명돼요. 앱은 돌지만 Google 로그인이 안 돼요.
+- 공용 debug 키의 별칭·비밀번호는 안드로이드 기본값(`androiddebugkey` / `android`)이라 경로만 넣어요.
+- `KEYSTORE_PATH` 가 없으면 release 빌드는 서명 없이 나와요.
+- 확인: `./gradlew signingReport` 의 debug SHA1 이 공용 debug 키 지문(인프라 세팅 가이드 0-4 표)과 같으면 돼요.
+- 다른 키로 서명된 앱이 폰에 깔려 있으면 서명이 달라서 한 번 지우고 다시 깔아야 해요.
+
 ## 커밋 전 검사
 
 Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/commit-gate.sh` 가 자동으로 돌고, 실패하면 커밋이 막혀요.
@@ -64,7 +86,6 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 
 ## 아직 안 한 것
 
-- 서명 설정 (공용 debug 키, release 키): S15P31A203-109
 - dev/prod 서버 주소, debug 빌드에서만 HTTP 허용: S15P31A203-110
 - 화면 이동 (Navigation): S15P31A203-111
 - Jenkins APK 자동 빌드 (`android/Jenkinsfile`): 인프라
