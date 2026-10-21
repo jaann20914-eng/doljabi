@@ -108,6 +108,19 @@ KEY_PASSWORD=
 - 실제 폰에서 이 PC 의 BE 에 붙으려면 `local.properties` 에 `DEV_API_BASE_URL=http://<이 PC 의 IP>:8080/` 처럼 넣어요 (같은 와이파이). 터널을 쓰면 그 주소를 넣어요.
 - dev 와 prod 는 패키지가 달라서 한 폰에 나란히 깔려요. Google 로그인도 패키지마다 Android OAuth 클라이언트가 따로 있어야 해요.
 
+## APK 자동 빌드 (S15P31A203-194)
+
+`android/dev` 를 `android/jenkins` 에 머지하면 Jenkins 가 배포용 APK 를 만들어요. 파이프라인은 `Jenkinsfile` (인프라 소유)이에요.
+
+```text
+android/jenkins 머지 → Jenkins: 테스트 → prodRelease APK (release 키 서명, versionCode = Jenkins 빌드 번호)
+→ 서버 /apk/ 폴더에 올림 → https://<도메인>/apk/latest.apk → MM 알림
+```
+
+- 평소 개발에는 필요 없어요. Android Studio 가 없는 사람(테스터, 다른 파트, 발표용 폰)에게 줄 APK 를 만드는 거예요.
+- versionCode 는 `VERSION_CODE` 환경변수(또는 `local.properties`)로 받아요. 없으면 1 이에요. 직접 Play 에 올릴 AAB 를 만들 때는 이전에 올린 값보다 큰 숫자를 넣어요.
+- 서버 설정 방법은 `infra/server/APK.md` 예요.
+
 ## 커밋 전 검사
 
 Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/commit-gate.sh` 가 자동으로 돌고, 실패하면 커밋이 막혀요.
@@ -118,4 +131,4 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 - prod 서버 주소: 메인 서버 도메인을 받은 뒤
 - `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110)
 - 화면 이동 (Navigation): S15P31A203-111
-- Jenkins APK 자동 빌드 (`android/Jenkinsfile`): 인프라
+- APK 자동 빌드 서버 적용 (Jenkins 작업·웹훅): 인프라, 서버 받은 뒤 (S15P31A203-195)
