@@ -10,7 +10,8 @@
 
 | 항목 | 값 |
 | --- | --- |
-| applicationId · namespace | `com.doljabi.app`. 바꾸지 않아요. Google 로그인(Android OAuth 클라이언트)과 Play 가 이 이름에 묶여요 |
+| applicationId | prod `com.doljabi.app`, dev `com.doljabi.app.dev` (아래 빌드 변형). 바꾸지 않아요. Google 로그인(Android OAuth 클라이언트)과 Play 가 이 이름에 묶여요 |
+| namespace (코드 패키지) | `com.doljabi.app` (dev·prod 같음) |
 | minSdk | 35 (Android 15, 요구사항 NFR-07). Android 15 미만 폰에는 설치되지 않아요 |
 | compileSdk · targetSdk | 37 |
 | 빌드 도구 | AGP 9.4.1, Gradle 9.6.0 (Android Studio Rabbit 1 템플릿 그대로) |
@@ -31,7 +32,8 @@ Android Studio 는 **Rabbit 1 (2026.2.1) 이상**을 써요. 더 낮으면 AGP 9
 ## 명령 (`android/` 에서)
 
 ```bash
-./gradlew assembleDebug        # 디버그 APK → app/build/outputs/apk/debug/
+./gradlew assembleDevDebug     # dev 디버그 APK → app/build/outputs/apk/dev/debug/
+./gradlew assembleDebug        # dev·prod 디버그 APK 둘 다
 ./gradlew test                 # 단위 테스트
 ./gradlew lint                 # Android Lint
 ./gradlew spotlessApply        # ktlint 로 코드 모양 자동 정리 (커밋 전에)
@@ -75,9 +77,36 @@ KEY_PASSWORD=
 
 - `DEBUG_KEYSTORE_PATH` 가 없으면 빌드할 때 경고가 뜨고 그 PC 기본 debug 키로 서명돼요. 앱은 돌지만 Google 로그인이 안 돼요.
 - 공용 debug 키의 별칭·비밀번호는 안드로이드 기본값(`androiddebugkey` / `android`)이라 경로만 넣어요.
+- Android Lint 는 `C:` 를 `C\:` 로 쓰라고 하지만(PropertyEscape) `C:/...` 도 빌드가 정상으로 읽어서, `local.properties` 만 이 검사에서 뺐어요 (`app/lint.xml`).
 - `KEYSTORE_PATH` 가 없으면 release 빌드는 서명 없이 나와요.
 - 확인: `./gradlew signingReport` 의 debug SHA1 이 공용 debug 키 지문(인프라 세팅 가이드 0-4 표)과 같으면 돼요.
 - 다른 키로 서명된 앱이 폰에 깔려 있으면 서명이 달라서 한 번 지우고 다시 깔아야 해요.
+
+## 빌드 변형 (S15P31A203-110)
+
+접속할 서버(dev/prod)와 빌드 방식(debug/release)을 곱한 것 중 세 가지를 써요. Android Studio 는 왼쪽 아래 **Build Variants** 창에서 골라요 (기본 `devDebug`).
+
+| 빌드 | 쓰임 |
+| --- | --- |
+| `devDebug` | 매일 개발 (로컬 BE·터널) |
+| `prodDebug` | 메인 서버에 붙여서 디버거·로그로 문제 찾을 때 |
+| `prodRelease` | 배포. Jenkins APK, Play 업로드 |
+
+`devRelease` 는 꺼 뒀어요 (release 는 `http` 가 막혀 로컬 BE 에 못 붙어서 쓸 데가 없어요).
+
+| 서버 | 패키지 | 앱 이름 | 서버 주소 (`BuildConfig.API_BASE_URL`) |
+| --- | --- | --- | --- |
+| dev | `com.doljabi.app.dev` | Doljabi dev | `local.properties` 의 `DEV_API_BASE_URL`. 없으면 `http://10.0.2.2:8080/` (에뮬레이터에서 이 PC 의 BE) |
+| prod | `com.doljabi.app` | Doljabi | 메인 서버 도메인을 받으면 `https://<도메인>/` 으로 채워요. 지금은 비어 있어요 |
+
+| 빌드 방식 | 서명 | `http://` |
+| --- | --- | --- |
+| debug | 공용 debug 키 | 허용 (`src/debug/res/xml/network_security_config.xml`) |
+| release | release 키 | 막힘, `https` 만 |
+
+- 서버 주소는 루트까지만 써요. BE 경로가 `/api/v1/...` 이라 API 코드에서 그 경로를 붙여요.
+- 실제 폰에서 이 PC 의 BE 에 붙으려면 `local.properties` 에 `DEV_API_BASE_URL=http://<이 PC 의 IP>:8080/` 처럼 넣어요 (같은 와이파이). 터널을 쓰면 그 주소를 넣어요.
+- dev 와 prod 는 패키지가 달라서 한 폰에 나란히 깔려요. Google 로그인도 패키지마다 Android OAuth 클라이언트가 따로 있어야 해요.
 
 ## 커밋 전 검사
 
@@ -86,6 +115,7 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 
 ## 아직 안 한 것
 
-- dev/prod 서버 주소, debug 빌드에서만 HTTP 허용: S15P31A203-110
+- prod 서버 주소: 메인 서버 도메인을 받은 뒤
+- `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110)
 - 화면 이동 (Navigation): S15P31A203-111
 - Jenkins APK 자동 빌드 (`android/Jenkinsfile`): 인프라

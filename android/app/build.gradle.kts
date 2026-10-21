@@ -7,18 +7,21 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// 서명 값은 로컬에서는 local.properties, Jenkins 에서는 환경변수에서 같은 이름으로 읽는다 (infra/SECRETS.md §3)
+// 서명·서버 주소 값은 로컬에서는 local.properties, Jenkins 에서는 환경변수에서 같은 이름으로 읽는다 (infra/SECRETS.md §3)
 val localProperties =
     Properties().apply {
         val file = rootProject.file("local.properties")
         if (file.exists()) file.inputStream().use { load(it) }
     }
 
-fun signingValue(name: String): String? =
+fun localValue(name: String): String? =
     localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull
 
-val debugKeystorePath = signingValue("DEBUG_KEYSTORE_PATH")
-val releaseKeystorePath = signingValue("KEYSTORE_PATH")
+val debugKeystorePath = localValue("DEBUG_KEYSTORE_PATH")
+val releaseKeystorePath = localValue("KEYSTORE_PATH")
+
+// dev 서버 주소. 없으면 에뮬레이터에서 이 PC 의 BE(8080)로 가는 주소. BE 경로는 /api/v1/... 이라 주소는 서버 루트까지만 쓴다
+val devApiBaseUrl = localValue("DEV_API_BASE_URL") ?: "http://10.0.2.2:8080/"
 
 if (debugKeystorePath == null) {
     logger.warn(
@@ -56,10 +59,27 @@ android {
         create("release") {
             if (releaseKeystorePath != null) {
                 storeFile = file(releaseKeystorePath)
-                storePassword = signingValue("KEYSTORE_PASSWORD")
-                keyAlias = signingValue("KEY_ALIAS")
-                keyPassword = signingValue("KEY_PASSWORD")
+                storePassword = localValue("KEYSTORE_PASSWORD")
+                keyAlias = localValue("KEY_ALIAS")
+                keyPassword = localValue("KEY_PASSWORD")
             }
+        }
+    }
+
+    // 접속할 서버별 빌드 (S15P31A203-110). dev 는 패키지가 달라서 prod 앱과 한 폰에 같이 깔린다
+    flavorDimensions += "server"
+    productFlavors {
+        create("dev") {
+            dimension = "server"
+            isDefault = true
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            buildConfigField("String", "API_BASE_URL", "\"$devApiBaseUrl\"")
+        }
+        create("prod") {
+            dimension = "server"
+            // 메인 서버 도메인을 받으면 "https://<도메인>/" 으로 채운다
+            buildConfigField("String", "API_BASE_URL", "\"\"")
         }
     }
 
@@ -81,6 +101,14 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+}
+
+// dev 는 로컬 BE 에 붙는 개발용이라 debug 로만 빌드한다. 배포(Jenkins APK·Play)는 prod release (S15P31A203-110)
+androidComponents {
+    beforeVariants(selector().withFlavor("server" to "dev").withBuildType("release")) { variant ->
+        variant.enable = false
     }
 }
 
