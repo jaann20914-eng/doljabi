@@ -8,15 +8,14 @@ plugins {
 }
 
 // 코드 모양은 ktlint 로 맞춘다. 규칙은 .editorconfig. 검사 ./gradlew spotlessCheck, 자동 수정 ./gradlew spotlessApply
+// 대상은 소스 폴더만. **/*.kt 로 잡으면 build/ 까지 훑다가 같은 빌드에서 KSP 가 고치는 폴더를 못 읽고 가끔 실패한다 (S15P31A203-194)
 spotless {
     kotlin {
-        target("**/*.kt")
-        targetExclude("**/build/**")
+        target("app/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
-        target("**/*.kts")
-        targetExclude("**/build/**")
+        target("*.gradle.kts", "app/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
 }

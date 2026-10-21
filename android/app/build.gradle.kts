@@ -23,7 +23,11 @@ val releaseKeystorePath = localValue("KEYSTORE_PATH")
 // dev 서버 주소. 없으면 에뮬레이터에서 이 PC 의 BE(8080)로 가는 주소. BE 경로는 /api/v1/... 이라 주소는 서버 루트까지만 쓴다
 val devApiBaseUrl = localValue("DEV_API_BASE_URL") ?: "http://10.0.2.2:8080/"
 
-if (debugKeystorePath == null) {
+// Jenkins 는 빌드 번호를 VERSION_CODE 로 넘긴다 (android/Jenkinsfile). 폰·Play 는 이전보다 큰 값이어야 업데이트로 받아들인다
+val appVersionCode = localValue("VERSION_CODE")?.toInt() ?: 1
+
+// Jenkins(JENKINS_HOME 이 있음)는 release 만 만들어서 경고하지 않는다
+if (debugKeystorePath == null && providers.environmentVariable("JENKINS_HOME").orNull == null) {
     logger.warn(
         "DEBUG_KEYSTORE_PATH 가 없어 이 PC 의 기본 debug 키로 서명해요. Google 로그인이 안 되니 android/README.md 의 서명 절을 보세요"
     )
@@ -40,7 +44,7 @@ android {
         // 요구사항 NFR-07: Android 15(API 35) 이상
         minSdk = 35
         targetSdk = 37
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
