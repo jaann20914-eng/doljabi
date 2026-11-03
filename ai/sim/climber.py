@@ -30,7 +30,7 @@ def climber(name, H, M):
                 + f'<body name="{name}_farm{p}" pos="0 0 {-L["uarm"]:.4f}">' + hinges(f"el{p}", "elbow", [("1 0 0", (-2.6, 0), "flex")])
                 + f'<geom type="capsule" fromto="0 0 0 0 0 {-L["farm"]:.4f}" size="{r * .7:.4f}" mass="{m["farm"]:.3f}"/>'
                 + f'<body name="{name}_hand{p}" pos="0 0 {-L["farm"]:.4f}">' + hinges(f"wr{p}", "wrist", [("1 0 0", (-1.2, 1.2), "flex"), ("0 1 0", (-0.5, 0.5), "dev")])
-                + f'<geom type="capsule" fromto="0 0 0 0 0 {-L["hand"] * .6:.4f}" size="{r * .6:.4f}" mass="{m["hand"]:.3f}"/>'
+                + f'<geom type="capsule" fromto="0 0 0 0 0 {-L["hand"] * .6:.4f}" size="{r * .6:.4f}" mass="{m["hand"]:.3f}" conaffinity="5"/>'
                 + f'<site name="{name}_grip{p}" pos="0 0 {-L["hand"] * .5:.4f}" size=".015"/></body></body></body>')
     def leg(s):
         p = "R" if s > 0 else "L"
@@ -40,7 +40,7 @@ def climber(name, H, M):
                 + f'<body name="{name}_shank{p}" pos="0 0 {-L["thigh"]:.4f}">' + hinges(f"kn{p}", "knee", [("1 0 0", (0, 2.6), "flex")])
                 + f'<geom type="capsule" fromto="0 0 0 0 0 {-L["shank"]:.4f}" size="{r * .9:.4f}" mass="{m["shank"]:.3f}"/>'
                 + f'<body name="{name}_foot{p}" pos="0 0 {-L["shank"]:.4f}">' + hinges(f"an{p}", "ankle", [("1 0 0", (-0.9, 0.6), "flex"), ("0 1 0", (-0.4, 0.4), "inv")])
-                + f'<geom type="capsule" fromto="0 -.02 -.03 0 {L["foot"] * .75:.4f} -.03" size="{r * .6:.4f}" mass="{m["foot"]:.3f}"/>'   # 발끝 = +y = 벽 쪽
+                + f'<geom type="capsule" fromto="0 -.02 -.03 0 {L["foot"] * .75:.4f} -.03" size="{r * .6:.4f}" mass="{m["foot"]:.3f}" conaffinity="5"/>'   # 발끝 = +y = 벽 쪽. 손·발만 홀드(4)와 부딪힘
                 + f'<site name="{name}_toe{p}" pos="0 {L["foot"] * .7:.4f} -.03" size=".015"/></body></body></body>')
     hip_z = 0.53 * H
     body = (f'<body name="{name}_pelvis" childclass="{name}" pos="0 -1 {hip_z:.4f}"><freejoint name="{name}_root"/>'

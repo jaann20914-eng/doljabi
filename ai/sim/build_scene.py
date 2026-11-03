@@ -59,7 +59,8 @@ for h in holds:
     hull = trimesh.convex.convex_hull(to_sim(P))
     name = f"h{h['id']:03d}"; hull.export(os.path.join(OUT, "meshes", name + ".stl"))
     assets.append(f'<mesh name="{name}" file="meshes/{name}.stl" maxhullvert="32"/>')   # MJX 충돌은 꼭짓점 적은 볼록 껍질이 빠름
-    geoms.append(f'<geom name="{name}" type="mesh" mesh="{name}" material="{h["class"]}"/>')
+    # 홀드는 손·발(conaffinity 4)과만 부딪힘 → MJX 충돌 쌍이 몸 전체 × 150 에서 손발 4 × 150 으로 준다
+    geoms.append(f'<geom name="{name}" type="mesh" mesh="{name}" material="{h["class"]}" contype="4" conaffinity="0"/>')
     meta.append({"id": h["id"], "geom": name, "panel": h["panel"], "class": h["class"], "colour": h["colour"],
                  "type_guess": h["type_guess"], "reliable": h["reliable"], "res_mm": h["res_mm"], "n_points": int(len(k)), "synthetic_shape": bool(synth),
                  "centroid_sim": to_sim(h["centroid"]).round(4).tolist(), "relief_max_cm": h["relief_max_cm"], "grip": h["grip"]})

@@ -37,11 +37,20 @@ python -I check_scene.py a1102/scene_M.xml a1102/front.png
 - 손 `grip*`, 발끝 `toe*` site. 몸끼리는 충돌 안 함.
 - M 172 cm·61 kg. W 162 cm, 몸무게 모름 (임시 55 kg).
 
+- 충돌: 홀드(contype 4)는 손·발(conaffinity 5)과만 부딪힌다. 벽 판·바닥은 몸 전체와.
+
 ## H200 (JupyterHub)
 
-장면 폴더를 올리고 `h200_mjx_check.py` 로 N개 환경 병렬 처리량을 잰다.
+공용 서버라 **3번 GPU만** 쓴다: 항상 `CUDA_VISIBLE_DEVICES=3`. JAX 는 `XLA_PYTHON_CLIENT_PREALLOCATE=false` 로 메모리를 미리 잡지 않게.
 
 ```bash
-pip install -q mujoco mujoco-mjx "jax[cuda12]"
-python h200_mjx_check.py a1102/scene_M.xml 4096
+python -m venv .venv && .venv/bin/pip install mujoco mujoco-mjx "jax[cuda12]" mujoco-warp
+# 서버 드라이버가 CUDA 12.8 이라 PyPI warp-lang(CUDA 13)은 GPU 를 못 잡는다 → cu12 빌드로 교체
+.venv/bin/pip install --force-reinstall --no-deps "https://github.com/NVIDIA/warp/releases/download/v1.19.0/warp_lang-1.19.0+cu12-py3-none-manylinux_2_28_x86_64.whl"
+CUDA_VISIBLE_DEVICES=3 python warp_check.py a1102/scene_M.xml 4096        # MuJoCo Warp
+CUDA_VISIBLE_DEVICES=3 python h200_mjx_check.py a1102/scene_M.xml 4096    # MJX(JAX)
 ```
+
+11/03 첫 측정: 홀드 150개를 충돌에 넣은 장면은 MJX 컴파일이 3분 반 넘게 끝나지 않았다.
+홀드를 충돌에서 뺀 장면(벽 판·바닥만)도 MJX 로 4096×500 step 이 4분 넘게 끝나지 않아 멈췄다.
+그래서 판정은 홀드 메시 충돌 대신 손발을 홀드 점에 거는 구속으로 하고, 엔진은 MuJoCo Warp 로 간다.
