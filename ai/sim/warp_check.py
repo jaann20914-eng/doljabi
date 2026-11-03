@@ -2,13 +2,13 @@
 
 CUDA_VISIBLE_DEVICES=3 python warp_check.py <scene.xml> 4096
 """
-import sys, time, inspect
+import sys, time
 import numpy as np, mujoco, warp as wp, mujoco_warp as mjw
 X, N = sys.argv[1], int(sys.argv[2])
 m = mujoco.MjModel.from_xml_path(X); d = mujoco.MjData(m); mujoco.mj_forward(m, d)
-print("put_data sig", inspect.signature(mjw.put_data))
-mw = mjw.put_model(m)
-dw = mjw.put_data(m, d, nworld=N, nconmax=N * 40, njmax=N * 200)
+t = time.time(); mw = mjw.put_model(m); print(f"put_model {time.time() - t:.1f}s", flush=True)
+# nconmax·njmax 는 환경 하나당 값. N 을 곱하면 put_data 가 수십 GB 를 잡고 멈춘다
+dw = mjw.put_data(m, d, nworld=N, nconmax=40, njmax=200)
 rng = np.random.default_rng(0)
 q = np.tile(d.qpos, (N, 1)); q[:, :3] += rng.uniform(-.3, .3, (N, 3))
 wp.copy(dw.qpos, wp.array(q.astype(np.float32)))
