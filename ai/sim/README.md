@@ -1,0 +1,47 @@
+# sim — A벽 MuJoCo 장면·등반자 모델·H200 MJX
+
+다음 자세 추천의 후보 자세를 3D 물리로 판정하기 위한 MuJoCo 장면. Jira: S15P31A203-316
+좌표 정합·홀드 ID 는 [../wallmesh](../wallmesh/README.md) (S15P31A203-315).
+
+데이터·생성물(메시, xml)은 커밋하지 않는다. `<aligned>` = `analysis/incoming/1102_a벽/aligned`.
+
+```bash
+pip install mujoco trimesh scipy numpy matplotlib networkx pillow
+python -I build_scene.py <aligned> a1102                   # a1102/wall_A1102.xml, meshes/h###.stl, holds_meta.json
+python -I climber.py M 1.72 61 a1102/climber_M.xml         # 이름 키(m) 몸무게(kg)
+python -I check_scene.py a1102/scene_M.xml a1102/front.png
+```
+
+`scene_M.xml` 은 두 파일을 묶기만 한다:
+
+```xml
+<mujoco model="A1102_M">
+  <include file="wall_A1102.xml"/>
+  <include file="climber_M.xml"/>
+</mujoco>
+```
+
+## 장면
+
+- 좌표: sim = wall_frame 의 (x, −z, y − floor_y), m. 바닥 z=0, 벽 밖이 −y.
+- 벽: wall_frame 패널 4장을 2 cm 두께 판으로.
+- 홀드: holds_3d id 마다 geom `h###` (볼록 껍질, `maxhullvert` 32). 메시는 holds_3d 가 쓴 원본 스캔에서 윤곽 안 점을 잘라 만든다.
+  - 저해상도 Polycam(2.5 cm) 구역의 작은 홀드 65개는 점이 모자라 윤곽 + 돌출 높이로 만든 뿔대 (`holds_meta.json` 의 `synthetic_shape`).
+  - 볼록 껍질이라 저그 안쪽 같은 오목함은 메워진다.
+  - 의심: holds_3d 89(바닥 높이의 볼륨), 29(돌출 −9 cm) — 매트·바닥 오검출로 추정.
+
+## 등반자
+
+- 캡슐 몸, 분절 길이 = 키 비율(Drillis & Contini), 질량 = 몸무게 비율(Winter).
+- 경첩 27개 + 관절별 토크 모터. 토크 상한은 문헌 대략값 (`climber.py` 의 `TAU`).
+- 손 `grip*`, 발끝 `toe*` site. 몸끼리는 충돌 안 함.
+- M 172 cm·61 kg. W 162 cm, 몸무게 모름 (임시 55 kg).
+
+## H200 (JupyterHub)
+
+장면 폴더를 올리고 `h200_mjx_check.py` 로 N개 환경 병렬 처리량을 잰다.
+
+```bash
+pip install -q mujoco mujoco-mjx "jax[cuda12]"
+python h200_mjx_check.py a1102/scene_M.xml 4096
+```
