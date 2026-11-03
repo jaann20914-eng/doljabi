@@ -8,8 +8,9 @@
 ```bash
 pip install mujoco trimesh scipy numpy matplotlib networkx pillow
 python -I build_scene.py <aligned> a1102                   # a1102/wall_A1102.xml, meshes/h###.stl, holds_meta.json
-python -I climber.py M 1.72 61 a1102/climber_M.xml         # 이름 키(m) 몸무게(kg)
+python -I climber.py M 1.72 61 a1102/climber_M.xml 1.73    # 이름 키(m) 몸무게(kg) 출력 [윙스팬(m) 상체배율 하체배율]
 python -I check_scene.py a1102/scene_M.xml a1102/front.png
+python check_climber.py                                    # 윙스팬·벌림 방향·근력 배율 자체 점검 → OK
 ```
 
 `scene_M.xml` 은 두 파일을 묶기만 한다:
@@ -33,9 +34,10 @@ python -I check_scene.py a1102/scene_M.xml a1102/front.png
 ## 등반자
 
 - 캡슐 몸, 분절 길이 = 키 비율(Drillis & Contini), 질량 = 몸무게 비율(Winter).
-- 경첩 27개 + 관절별 토크 모터. 토크 상한은 문헌 대략값 (`climber.py` 의 `TAU`).
+- 팔은 손끝 스팬(어깨폭 + 양팔)이 윙스팬이 되게 줄인다. Drillis 팔 비율 그대로면 스팬이 1.14 × 키라 리치가 13% 과대.
+- 경첩 27개 + 관절별 토크 모터. 토크 상한은 문헌 대략값 (`climber.py` 의 `TAU`) × 상체(어깨·팔꿈치·손목)·하체(고관절·무릎·발목) 근력 배율. 허리는 배율 없음.
 - 손 `grip*`, 발끝 `toe*` site. 몸끼리는 충돌 안 함.
-- M 172 cm·61 kg. W 162 cm, 몸무게 모름 (임시 55 kg).
+- M 172 cm·61 kg·윙스팬 173. W 162 cm·윙스팬 165, 몸무게 모름 (임시 55 kg). 근력 배율은 둘 다 측정 전이라 1.
 
 - 충돌: 홀드(contype 4)는 손·발(conaffinity 5)과만 부딪힌다. 벽 판·바닥은 몸 전체와.
 
