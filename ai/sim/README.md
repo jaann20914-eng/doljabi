@@ -6,8 +6,11 @@
 데이터·생성물(메시, xml)은 커밋하지 않는다. `<aligned>` = `analysis/incoming/1102_a벽/aligned`.
 
 ```bash
-pip install mujoco trimesh scipy numpy matplotlib networkx pillow
-python -I build_scene.py <aligned> a1102                   # a1102/wall_A1102.xml, meshes/h###.stl, holds_meta.json
+pip install mujoco trimesh scipy numpy matplotlib networkx pillow coacd
+python -I hold_sources.py <aligned> <wallmesh_1102> hold_sources.json   # 홀드마다 메시 소스별 점 밀도·윤곽 덮임
+python -I panel_outline.py <aligned> panel_outline.json                 # 판마다 실제 벽 표면 영역 (선택)
+python -I build_scene.py <aligned> <wallmesh_1102> hold_sources.json a1102 [panel_outline.json]   # a1102/wall_A1102.xml, meshes/, holds_meta.json
+python -I check_wall.py a1102                              # 충돌 조각이 보이는 메시를 얼마나 따라가나(fill), 렌더
 python -I climber.py M 1.72 61 a1102/climber_M.xml 1.73    # 이름 키(m) 몸무게(kg) 출력 [윙스팬(m) 상체배율 하체배율]
 python -I check_scene.py a1102/scene_M.xml a1102/front.png
 python check_climber.py                                    # 윙스팬·벌림 방향·근력 배율 자체 점검 → OK
@@ -26,9 +29,9 @@ python check_climber.py                                    # 윙스팬·벌림 �
 
 - 좌표: sim = wall_frame 의 (x, −z, y − floor_y), m. 바닥 z=0, 벽 밖이 −y.
 - 벽: wall_frame 패널 4장을 2 cm 두께 판으로.
-- 홀드: holds_3d id 마다 geom `h###` (볼록 껍질, `maxhullvert` 32). 메시는 holds_3d 가 쓴 원본 스캔에서 윤곽 안 점을 잘라 만든다.
-  - 저해상도 Polycam(2.5 cm) 구역의 작은 홀드 65개는 점이 모자라 윤곽 + 돌출 높이로 만든 뿔대 (`holds_meta.json` 의 `synthetic_shape`).
-  - 볼록 껍질이라 저그 안쪽 같은 오목함은 메워진다.
+- 홀드: holds_3d id 마다 보이는 메시 + 충돌용 볼록 조각. 형상 소스는 윤곽을 60% 이상 덮는 것 중 해상도가 가장 좋은 것
+  (홀드 스캔 1.5·3.7 mm > 비디오 메시 13 mm > Polycam 25 mm). 표면을 윤곽으로 잘라 판까지 막은 닫힌 메시를 CoACD 로 볼록 조각 여러 개로 쪼갠다 (저그 안쪽 오목함 유지).
+  - 덮는 소스가 없으면 윤곽 + 돌출 높이로 만든 뿔대 (`holds_meta.json` 의 `synthetic_shape`).
   - 의심: holds_3d 89(바닥 높이의 볼륨), 29(돌출 −9 cm) — 매트·바닥 오검출로 추정.
 
 ## 등반자
