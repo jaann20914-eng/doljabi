@@ -17,6 +17,7 @@ Usage (server, ~/label_pose): ../pose_cmp/venv/bin/python knn.py  -> knn_result.
 import csv, json, pathlib, numpy as np
 
 HIT, KS, LAM, NN, SNAP = 0.15, (1, 3, 10), 0.5, 60, 0.5
+WALL_TOL = 0.3          # wall/air arrival: right contact type and within 0.3 arm counts (the whole wall is usable)
 SWAP = [1, 0, 3, 2]                                   # lh<->rh, lf<->rf
 
 
@@ -50,6 +51,15 @@ def load():
                 H, W = np.load(pathlib.Path("out") / f"{vid[n]}.npz")["hw"]
                 pts = np.array([h[:2] for h in R[vid[n]]["holds"]]) * [W, H]
                 D["route"][n] = (pts - com[i]) / arm[i]
+    # whole hold regions (holdclick_regions.py): polygons in normalized coords per video -> row frame
+    D["regions"] = [None] * len(vid)
+    gf = pathlib.Path("holds_route_regions.json")
+    if gf.exists():
+        G = json.loads(gf.read_text(encoding="utf-8"))
+        for n, i in enumerate(np.where(ok)[0]):
+            if vid[n] in G:
+                H, W = np.load(pathlib.Path("out") / f"{vid[n]}.npz")["hw"]
+                D["regions"][n] = [(np.array(q) * [W, H] - com[i]) / arm[i] for q in G[vid[n]]]
     return D
 
 
@@ -156,6 +166,90 @@ def score(D, q, B, gen, holds=False, hkey="holds"):
     return np.array(ranks), np.array(ct_ok)
 
 
+def poly_dist(p, poly):
+    """0 inside the polygon, else the distance to its edges."""
+    a, b = poly, np.roll(poly, -1, 0); ab = b - a
+    t = np.clip(((p - a) * ab).sum(1) / np.maximum((ab * ab).sum(1), 1e-12), 0, 1)
+    d = np.linalg.norm(a + t[:, None] * ab - p, axis=1).min()
+    cross = (a[:, 1] > p[1]) != (b[:, 1] > p[1])
+    xint = a[:, 0] + (p[1] - a[:, 1]) * (b[:, 0] - a[:, 0]) / np.where(b[:, 1] == a[:, 1], 1e-12, b[:, 1] - a[:, 1])
+    return 0.0 if (cross & (p[0] < xint)).sum() % 2 else d
+
+
+def which_hold(p, polys):
+    d = np.array([poly_dist(p, q) for q in polys]); j = int(d.argmin())
+    return j if d[j] <= HIT else -1
+
+
+def region_cands(B, ea, ca, polys, sigma=0.25):
+    """Candidates over whole hold regions and the whole wall.
+    Hold arrival: every (limb, hold) scored by neighbour targets near the hold region (0 inside it).
+    Wall/air arrival: neighbour targets kept as free points, scored by how many same-limb same-contact targets are nearby.
+    Multi-limb: grouped by (limbs, holds), scored by count. Each candidate = (mv, target, contact, hold id per limb)."""
+    d = np.linalg.norm(key(B["ea"]) - key(ea)[None], axis=2).sum(1) + LAM * (B["ca"] != ca).sum(1)
+    hs, free, multi = np.zeros((4, len(polys))), {}, {}
+    cen = np.array([q.mean(0) for q in polys])
+    for j in np.argsort(d)[:NN]:
+        mv, t, ct = B["mv"][j], ea + (B["eb"][j] - B["ea"][j]), B["cb"][j]
+        if mv.sum() == 1:
+            l = int(np.where(mv)[0][0])
+            if ct[l] == 0:
+                hs[l] += np.exp(-np.array([poly_dist(t[l], q) for q in polys]) ** 2 / (2 * sigma ** 2))
+            else:
+                free.setdefault((l, int(ct[l])), []).append(t[l])
+        elif mv.any():
+            hid = np.full(4, -1)
+            for l in np.where(mv & (ct == 0))[0]:
+                hid[l] = int(np.argmin([poly_dist(t[l], q) for q in polys]))
+            k = (tuple(mv), tuple(hid), tuple(ct * mv))
+            multi.setdefault(k, []).append(t)
+    out = []
+    for l, h in zip(*np.nonzero(hs > 1e-3)):
+        mv = np.zeros(4, bool); mv[l] = True; tg = ea.copy(); tg[l] = cen[h]; hid = np.full(4, -1); hid[l] = h
+        out.append((hs[l, h], (mv, tg, np.zeros(4, int), hid)))
+    for (l, c), pts in free.items():
+        pts = np.array(pts)
+        dens = np.exp(-((pts[:, None] - pts[None]) ** 2).sum(-1) / (2 * sigma ** 2)).sum(1)
+        for p_, sc in zip(pts, dens):
+            mv = np.zeros(4, bool); mv[l] = True; tg = ea.copy(); tg[l] = p_; ct = np.zeros(4, int); ct[l] = c
+            out.append((sc, (mv, tg, ct, np.full(4, -1))))
+    for (mv, hid, ct), ts in multi.items():
+        mv, hid, ct = np.array(mv), np.array(hid), np.array(ct); tg = np.mean(ts, 0)
+        for l in np.where(hid >= 0)[0]: tg[l] = cen[hid[l]]
+        out.append((float(len(ts)), (mv, tg, ct, hid)))
+    out.sort(key=lambda x: -x[0]); res = []
+    for _, (mv, tg, ct, hid) in out:                       # dedupe: same limbs, same holds, free points within WALL_TOL
+        if any((mv == m2).all() and (hid == h2).all() and (ct == c2).all() and
+               all(hid[l] >= 0 or np.linalg.norm(tg[l] - t2[l]) < WALL_TOL for l in np.where(mv)[0])
+               for m2, t2, c2, h2 in res):
+            continue
+        res.append((mv, tg, ct, hid))
+        if len(res) == max(KS): break
+    return res
+
+
+def region_hit(D, i, cand):
+    mv, tg, ct, hid = cand
+    if not (mv == D["mv"][i]).all(): return False
+    for l in np.where(mv)[0]:
+        truth = D["cb"][i][l]
+        if truth == 0:
+            if ct[l] != 0 or hid[l] < 0 or hid[l] != which_hold(D["eb"][i][l], D["regions"][i]): return False
+        elif ct[l] != truth or np.linalg.norm(tg[l] - D["eb"][i][l]) > WALL_TOL:
+            return False
+    return True
+
+
+def score_regions(D, q, B):
+    ranks, ct_ok = [], []
+    for i in q:
+        cands = region_cands(B, D["ea"][i], D["ca"][i], D["regions"][i])
+        r = next((n for n, c in enumerate(cands) if region_hit(D, i, c)), np.inf)
+        same = [c for c in cands if (c[0] == D["mv"][i]).all()]
+        ranks.append(r); ct_ok.append((same[0][2][D["mv"][i]] == D["cb"][i][D["mv"][i]]).mean() if same else np.nan)
+    return np.array(ranks), np.array(ct_ok)
+
+
 def boot(vals, vids, rng, n=1000):
     u = np.unique(vids); g = [np.where(vids == v)[0] for v in u]
     s = [vals[np.concatenate([g[j] for j in rng.integers(0, len(u), len(u))])].mean() for _ in range(n)]
@@ -201,6 +295,19 @@ def main():
             out += report(f"kNN hold-density, {name}", r, c, D["vid"][rt], rng)
             m = single & tohold
             out.append(f"  single limb to hold ({m.sum()} rows): hit@1 {(r[m] < 1).mean():.2f} hit@3 {(r[m] < 3).mean():.2f} hit@10 {(r[m] < 10).mean():.2f}")
+    rg = np.array([i for i in te if D["regions"][i] is not None])
+    if len(rg):
+        out += ["", f"WHOLE HOLDS + WHOLE WALL ({len(rg)} test rows / {len(set(D['vid'][rg]))} videos, "
+                    f"median {np.median([len(D['regions'][i]) for i in rg]):.0f} route holds as regions)",
+                f"  hold arrival = same hold (limb anywhere on the hold region); wall/air arrival = same contact type within {WALL_TOL} arm"]
+        r, c = score_regions(D, rg, B)
+        out += report("kNN whole-hold + wall candidates", r, c, D["vid"][rg], rng)
+        mvn = D["mv"][rg].sum(1); arr = [D["cb"][i][D["mv"][i]] for i in rg]
+        for name, m in (("single limb -> hold", (mvn == 1) & np.array([a[0] == 0 for a in arr])),
+                        ("single limb -> wall", (mvn == 1) & np.array([a[0] == 1 for a in arr])),
+                        ("single limb -> air", (mvn == 1) & np.array([a[0] == 2 for a in arr])),
+                        ("multi-limb", mvn > 1)):
+            out.append(f"  {name:20s} {m.sum():3d} rows: hit@1 {(r[m] < 1).mean():.2f} hit@3 {(r[m] < 3).mean():.2f} hit@10 {(r[m] < 10).mean():.2f}")
     out += ["", "learning curve (kNN hold-density, hit@10 on the fixed test, 5 random video subsets each)"]
     vids = np.array(sorted(set(D["vid"][tr])))
     for frac in (0.25, 0.5, 0.75, 1.0):
