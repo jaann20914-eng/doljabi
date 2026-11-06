@@ -1,0 +1,18 @@
+# labelpose — 라벨한 장면 스켈레톤 추출·학습표
+
+Jira: S15P31A203-346. 팀 구글 시트(`전체` 탭, status done)의 동작마다 A(`from_frame`)·B(`to_frame`) 장면만 골라
+스켈레톤을 뽑고, 다음 자세 모델 학습용 표를 만든다. H200 서버(GPU 3)에서 `~/pose_cmp/venv` 로 돌린다.
+영상·npz·csv 는 커밋하지 않는다.
+
+```bash
+cd ~/label_pose
+CUDA_VISIBLE_DEVICES=3 ../pose_cmp/venv/bin/python label_pose.py [video_id ...]   # 이미 있는 npz 는 건너뜀
+../pose_cmp/venv/bin/python build_table.py                                         # moves.npz, moves.csv
+```
+
+- `label_pose.py`: 시트를 그때그때 읽고(`export?format=csv&gid=…`, gviz 는 값이 빠져서 안 씀), 영상을 드라이브에서 받는다.
+  라벨 프레임 ±2 만 읽어 YOLO11x-pose 로 사람을 찾고, 클릭한 손발 점과 가장 가까운 사람에 RTMW-x 를 돌려 중앙값을 낸다.
+  출력 `out/<video_id>.npz`, 확인용 `out/viz/<video_id>_<frame>.jpg`.
+- `build_table.py`: 동작 한 줄 = A→B. 원점 = A 무게중심, 단위 = 영상별 팔길이. 관절 25개(몸 17 + 발 6 + 손 중심 2),
+  손발 끝(클릭 우선), 접촉 홀드/벽/허공, 움직인 손발, 영상 단위 train/val/test, `ok`(포즈 손발 끝이 클릭과 0.5팔길이 이내).
+  11/06 결과: 영상 112개, 동작 1,309개, ok 849개(train 539, val 195, test 115).
