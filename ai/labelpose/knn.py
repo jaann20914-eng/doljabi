@@ -14,7 +14,7 @@ a learning curve over 25/50/75/100% of training videos, and bootstrap CIs over t
 
 Usage (server, ~/label_pose): ../pose_cmp/venv/bin/python knn.py  -> knn_result.txt, test_videos.txt
 """
-import csv, pathlib, numpy as np
+import csv, json, pathlib, numpy as np
 
 HIT, KS, LAM, NN, SNAP = 0.15, (1, 3, 10), 0.5, 60, 0.5
 SWAP = [1, 0, 3, 2]                                   # lh<->rh, lf<->rf
@@ -40,6 +40,16 @@ def load():
             px.setdefault(att[i], []).append(p[i, j])
     D["holds"] = [(np.unique(np.round(np.array(px[a]) / 2), axis=0) * 2 - com[i]) / arm[i]   # 2 px grid dedupe
                   for a, i in zip(att[ok], np.where(ok)[0])]
+    # route holds clicked by a person on a clean wall frame (holdclick tool), normalized coords per video
+    D["route"] = [None] * len(vid)
+    rf = pathlib.Path("holds_route.json")
+    if rf.exists():
+        R = json.loads(rf.read_text(encoding="utf-8"))
+        for n, i in enumerate(np.where(ok)[0]):
+            if vid[n] in R:
+                H, W = np.load(pathlib.Path("out") / f"{vid[n]}.npz")["hw"]
+                pts = np.array([h[:2] for h in R[vid[n]]["holds"]]) * [W, H]
+                D["route"][n] = (pts - com[i]) / arm[i]
     return D
 
 
@@ -127,15 +137,15 @@ def prior_cands(B, ea, ca):
     return cands
 
 
-def score(D, q, B, gen, holds=False):
+def score(D, q, B, gen, holds=False, hkey="holds"):
     """Per query: rank of first hit (inf if none) and contact correctness of the best same-limb-set candidate."""
     ranks, ct_ok = [], []
     for i in q:
         if gen is kde_cands:
-            cands = dedupe(gen(B, D["ea"][i], D["ca"][i], D["holds"][i]), max(KS))
+            cands = dedupe(gen(B, D["ea"][i], D["ca"][i], D[hkey][i]), max(KS))
         else:
             cands = gen(B, D["ea"][i], D["ca"][i])
-            cands = dedupe(snap(cands, D["holds"][i]) if holds else cands, max(KS))
+            cands = dedupe(snap(cands, D[hkey][i]) if holds else cands, max(KS))
         r, c = np.inf, None
         for n, (mv, tgt, ct) in enumerate(cands):
             if not (mv == D["mv"][i]).all(): continue
@@ -179,6 +189,18 @@ def main():
             out += report(name + (" + holds" if h else ""), r, c, D["vid"][te], rng)
     r, c = score(D, te, B, kde_cands)
     out += report("kNN hold-density (score each hold by neighbour targets nearby)", r, c, D["vid"][te], rng)
+    rt = np.array([i for i in te if D["route"][i] is not None])
+    if len(rt):
+        nr = np.array([len(D["route"][i]) for i in rt])
+        out += ["", f"route holds clicked by hand: {len(rt)} test rows / {len(set(D['vid'][rt]))} videos, "
+                    f"median {np.median(nr):.0f} holds per problem (camera-moving test video excluded)"]
+        single = D["mv"][rt].sum(1) == 1
+        tohold = np.array([(D["cb"][i][D["mv"][i]] == 0).all() for i in rt])
+        for name, hk in (("touched holds (as before)", "holds"), ("route holds (clicked)", "route")):
+            r, c = score(D, rt, B, kde_cands, hkey=hk)
+            out += report(f"kNN hold-density, {name}", r, c, D["vid"][rt], rng)
+            m = single & tohold
+            out.append(f"  single limb to hold ({m.sum()} rows): hit@1 {(r[m] < 1).mean():.2f} hit@3 {(r[m] < 3).mean():.2f} hit@10 {(r[m] < 10).mean():.2f}")
     out += ["", "learning curve (kNN hold-density, hit@10 on the fixed test, 5 random video subsets each)"]
     vids = np.array(sorted(set(D["vid"][tr])))
     for frac in (0.25, 0.5, 0.75, 1.0):
