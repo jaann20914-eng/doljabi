@@ -14,6 +14,7 @@ moves.npz
   ct_a, ct_b (N,4) int8       contact 0 hold, 1 wall, 2 air, 3 unknown
   moved (N,4) bool            lh rh lf rf
   arm_px (N,), split (N,)     split = train / val / test by video (video = person = problem)
+  com_a_px (N,2)              COM of A in pixels, to map points between rows of the same video (px = xy * arm_px + com_a_px)
   ok (N,) bool                pose found at A and B, contacts known, pose limb ends within 0.5 arm of the clicks
 moves.csv: one line per row with ids, split and the quality numbers behind ok.
 
@@ -56,7 +57,7 @@ def split(v):
 
 def main():
     rows = sheet_rows()
-    poses, out, meta = {}, {k: [] for k in "row_id A B com_b click_a click_b end_a end_b ct_a ct_b moved arm_px split ok".split()}, []
+    poses, out, meta = {}, {k: [] for k in "row_id A B com_b click_a click_b end_a end_b ct_a ct_b moved arm_px com_a_px split ok".split()}, []
     for v in sorted({r["video_id"] for r in rows}):
         p = pathlib.Path("out") / f"{v}.npz"
         if p.exists():
@@ -80,7 +81,7 @@ def main():
         cta = [CT.get(c, 3) for c in (r["a_ct"] + "????")[:4]]; ctb = [CT.get(c, 3) for c in (r["b_ct"] + "????")[:4]]
         ok = found and r["ct_ok"] == "TRUE" and err_max < 0.5
         for k, x in zip(out, [r["row_id"], A, B, norm(com(kb)) if found else np.zeros(2), ca, cb, ea, eb, cta, ctb,
-                              [r[l] == "TRUE" for l in ("lh", "rh", "lf", "rf")], arm, split(v), ok]):
+                              [r[l] == "TRUE" for l in ("lh", "rh", "lf", "rf")], arm, c0, split(v), ok]):
             out[k].append(x)
         meta.append(dict(row_id=r["row_id"], video_id=v, attempt_id=r["attempt_id"], move_type=r["move_type"],
                          from_frame=fa, to_frame=fb, a_ct=r["a_ct"], b_ct=r["b_ct"], split=split(v), found=found,

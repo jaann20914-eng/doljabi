@@ -1,0 +1,197 @@
+"""kNN baseline for the next move, plus the fixed test set and the scoring every model will share.
+
+Data: moves.npz from build_table.py (ok rows only). Coordinates are arm-length units around the COM of A.
+A candidate = (set of limbs that move, target point per moving limb, arrival contact per moving limb).
+Hit = same limb set as the truth and every target within HIT (0.15 arm) of the true B limb end.
+
+kNN: key = A limb ends (lh rh lf rf) centred on their own mean + A contacts. Each neighbour lends its
+moved-limb set, its per-limb displacement (B end - A end) and its arrival contacts; the displacement is
+added to the query's A ends. Neighbours come from train (+ left/right mirror). Near-duplicate candidates
+(same limb set, targets within HIT) are merged in rank order.
+
+Also: a prior baseline (limb sets by frequency, median displacement) to show what kNN adds,
+a learning curve over 25/50/75/100% of training videos, and bootstrap CIs over test videos.
+
+Usage (server, ~/label_pose): ../pose_cmp/venv/bin/python knn.py  -> knn_result.txt, test_videos.txt
+"""
+import csv, pathlib, numpy as np
+
+HIT, KS, LAM, NN, SNAP = 0.15, (1, 3, 10), 0.5, 60, 0.5
+SWAP = [1, 0, 3, 2]                                   # lh<->rh, lf<->rf
+
+
+def load():
+    d = np.load("moves.npz"); m = list(csv.DictReader(open("moves.csv", encoding="utf-8")))
+    ok = d["ok"]
+    vid = np.array([r["video_id"] for r in m])[ok]
+    D = dict(ea=d["end_a"][ok], eb=d["end_b"][ok], ca=d["ct_a"][ok].astype(int), cb=d["ct_b"][ok].astype(int),
+             mv=d["moved"][ok].astype(bool), vid=vid, split=d["split"][ok])
+    tv = pathlib.Path("test_videos.txt")              # freeze the test set the first time
+    if not tv.exists():
+        tv.write_text("\n".join(sorted(set(vid[D["split"] == "test"]))) + "\n")
+    test = set(tv.read_text().split())
+    D["test"] = np.isin(vid, list(test))
+    # hold points of each attempt: every clicked limb point with contact H, from all rows (ok or not), in pixels
+    att = np.array([r["attempt_id"] for r in m]); arm, com = d["arm_px"], d["com_a_px"]
+    px = {}
+    for side, ct in (("click_a", d["ct_a"]), ("click_b", d["ct_b"])):
+        p = d[side] * arm[:, None, None] + com[:, None, :]
+        for i, j in zip(*np.where((ct == 0) & ~np.isnan(d[side][..., 0]))):
+            px.setdefault(att[i], []).append(p[i, j])
+    D["holds"] = [(np.unique(np.round(np.array(px[a]) / 2), axis=0) * 2 - com[i]) / arm[i]   # 2 px grid dedupe
+                  for a, i in zip(att[ok], np.where(ok)[0])]
+    return D
+
+
+def mirror(D, idx):
+    """Left/right mirror of rows idx: flip x, swap limbs."""
+    f = lambda a: a[idx][:, SWAP]
+    ea, eb = f(D["ea"]).copy(), f(D["eb"]).copy(); ea[..., 0] *= -1; eb[..., 0] *= -1
+    return dict(ea=ea, eb=eb, ca=f(D["ca"]), cb=f(D["cb"]), mv=f(D["mv"]))
+
+
+def bank(D, idx):
+    """Neighbour database: rows idx plus their mirrors."""
+    m = mirror(D, idx)
+    return {k: np.concatenate([D[k][idx], m[k]]) for k in ("ea", "eb", "ca", "cb", "mv")}
+
+
+def key(ea):
+    return ea - ea.mean(-2, keepdims=True)           # centre over the 4 limbs; works for (4,2) and (N,4,2)
+
+
+def snap(cands, holds):
+    """Move each target of a limb arriving on a hold (contact 0) to the nearest known hold within SNAP."""
+    out = []
+    for mv, tgt, ct in cands:
+        t = tgt.copy()
+        for l in np.where(mv & (ct == 0))[0]:
+            dist = np.linalg.norm(holds - t[l], axis=1)
+            if dist.min() < SNAP: t[l] = holds[dist.argmin()]
+        out.append((mv, t, ct))
+    return out
+
+
+def dedupe(cands, k):
+    out = []
+    for mv, tgt, ct in cands:
+        if any((mv == m2).all() and (np.linalg.norm(tgt[mv] - t2[mv], axis=1) < HIT).all() for m2, t2, _ in out):
+            continue
+        out.append((mv, tgt, ct))
+        if len(out) == k: break
+    return out
+
+
+def knn_cands(B, ea, ca):
+    d = np.linalg.norm(key(B["ea"]) - key(ea)[None], axis=2).sum(1) + LAM * (B["ca"] != ca).sum(1)
+    cands = []
+    for j in np.argsort(d)[:NN]:
+        mv = B["mv"][j]
+        if not mv.any(): continue
+        cands.append((mv, ea + (B["eb"][j] - B["ea"][j]), B["cb"][j]))
+    return cands
+
+
+def kde_cands(B, ea, ca, holds, sigma=0.25):
+    """Score every (limb, hold) by how many of the NN neighbours' single-limb targets land near it (Gaussian kernel).
+    Multi-limb and wall/air-arrival neighbours stay as their own (snapped) candidates, scored 1 each."""
+    d = np.linalg.norm(key(B["ea"]) - key(ea)[None], axis=2).sum(1) + LAM * (B["ca"] != ca).sum(1)
+    hold_score, others = np.zeros((4, len(holds))), []
+    for j in np.argsort(d)[:NN]:
+        mv, t, ct = B["mv"][j], ea + (B["eb"][j] - B["ea"][j]), B["cb"][j]
+        if mv.sum() == 1 and ct[mv][0] == 0:
+            l = np.where(mv)[0][0]
+            hold_score[l] += np.exp(-np.sum((holds - t[l]) ** 2, 1) / (2 * sigma ** 2))
+        elif mv.any():
+            others.append((1.0, (mv, t, ct)))
+    hc = []
+    for l, h in zip(*np.unravel_index(np.argsort(-hold_score, axis=None)[:3 * max(KS)], hold_score.shape)):
+        mv = np.zeros(4, bool); mv[l] = True; t = ea.copy(); t[l] = holds[h]; ct = np.zeros(4, int)
+        hc.append((hold_score[l, h], (mv, t, ct)))
+    return [c for _, c in sorted(hc + snap_scored(others, holds), key=lambda x: -x[0])]
+
+
+def snap_scored(sc, holds):
+    return [(w, c) for w, c in zip([w for w, _ in sc], snap([c for _, c in sc], holds))]
+
+
+def prior_cands(B, ea, ca):
+    sets, cnt = np.unique(B["mv"], axis=0, return_counts=True)
+    cands = []
+    for s in sets[np.argsort(-cnt)]:
+        if not s.any(): continue
+        rows = (B["mv"] == s).all(1)
+        delta = np.median(B["eb"][rows] - B["ea"][rows], 0)
+        ct = np.array([np.bincount(B["cb"][rows][:, l]).argmax() for l in range(4)])
+        cands.append((s, ea + delta, ct))
+    return cands
+
+
+def score(D, q, B, gen, holds=False):
+    """Per query: rank of first hit (inf if none) and contact correctness of the best same-limb-set candidate."""
+    ranks, ct_ok = [], []
+    for i in q:
+        if gen is kde_cands:
+            cands = dedupe(gen(B, D["ea"][i], D["ca"][i], D["holds"][i]), max(KS))
+        else:
+            cands = gen(B, D["ea"][i], D["ca"][i])
+            cands = dedupe(snap(cands, D["holds"][i]) if holds else cands, max(KS))
+        r, c = np.inf, None
+        for n, (mv, tgt, ct) in enumerate(cands):
+            if not (mv == D["mv"][i]).all(): continue
+            if c is None: c = (ct[mv] == D["cb"][i][mv]).mean()
+            if (np.linalg.norm(tgt[mv] - D["eb"][i][mv], axis=1) < HIT).all():
+                r = n; break
+        ranks.append(r); ct_ok.append(np.nan if c is None else c)
+    return np.array(ranks), np.array(ct_ok)
+
+
+def boot(vals, vids, rng, n=1000):
+    u = np.unique(vids); g = [np.where(vids == v)[0] for v in u]
+    s = [vals[np.concatenate([g[j] for j in rng.integers(0, len(u), len(u))])].mean() for _ in range(n)]
+    return np.percentile(s, [2.5, 97.5])
+
+
+def report(name, ranks, ct, vids, rng):
+    out = [name]
+    for k in KS:
+        hit = (ranks < k).astype(float); lo, hi = boot(hit, vids, rng)
+        out.append(f"  hit@{k}: {hit.mean():.3f}  (95% CI {lo:.3f}-{hi:.3f})")
+    out.append(f"  arrival contact acc (best same-limb-set candidate): {np.nanmean(ct):.3f}")
+    return out
+
+
+def main():
+    D = load(); rng = np.random.default_rng(0)
+    tr = np.where(~D["test"])[0]; te = np.where(D["test"])[0]
+    out = [f"ok rows {len(D['vid'])}, train(+val) {len(tr)} rows / {len(set(D['vid'][tr]))} videos, "
+           f"test {len(te)} rows / {len(set(D['vid'][te]))} videos (frozen in test_videos.txt)",
+           f"hit = same moved-limb set and every target within {HIT} arm; kNN lambda {LAM}, {NN} neighbours, mirror on", ""]
+    B = bank(D, tr)
+    r, _ = score(D, tr[:50], B, knn_cands)            # self-check: a query inside the bank finds its own move first
+    assert (r == 0).mean() > 0.9, f"self-check failed: {(r == 0).mean():.2f}"
+    nh = np.array([len(h) for h in D["holds"]])[te]
+    out.append(f"'+ holds' = targets snapped to the attempt's own clicked hold points (median {np.median(nh):.0f} per attempt). "
+               "Optimistic: only holds this climber touched; the A wall has ~150.")
+    for name, gen in (("prior (limb-set frequency + median displacement)", prior_cands), ("kNN", knn_cands)):
+        for h in (False, True):
+            r, c = score(D, te, B, gen, holds=h)
+            out += report(name + (" + holds" if h else ""), r, c, D["vid"][te], rng)
+    r, c = score(D, te, B, kde_cands)
+    out += report("kNN hold-density (score each hold by neighbour targets nearby)", r, c, D["vid"][te], rng)
+    out += ["", "learning curve (kNN hold-density, hit@10 on the fixed test, 5 random video subsets each)"]
+    vids = np.array(sorted(set(D["vid"][tr])))
+    for frac in (0.25, 0.5, 0.75, 1.0):
+        hs = []
+        for s in range(5 if frac < 1 else 1):
+            pick = np.random.default_rng(s).choice(vids, max(1, int(round(frac * len(vids)))), replace=False)
+            idx = tr[np.isin(D["vid"][tr], pick)]
+            r, _ = score(D, te, bank(D, idx), kde_cands)
+            hs.append((r < 10).mean())
+        out.append(f"  {int(frac * 100):3d}% ({int(round(frac * len(vids)))} videos): hit@10 {np.mean(hs):.3f} +- {np.std(hs):.3f}")
+    pathlib.Path("knn_result.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main()

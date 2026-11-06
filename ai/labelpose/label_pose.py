@@ -12,10 +12,7 @@ and out/viz/<video_id>_<frame>.jpg (skeleton + clicked points) for eyeballing.
 
 Usage (server, ~/label_pose):  CUDA_VISIBLE_DEVICES=3 ../pose_cmp/venv/bin/python label_pose.py [video_id ...]
 """
-import sys, csv, io, pathlib, urllib.request, numpy as np, cv2
-import onnxruntime; onnxruntime.preload_dlls()
-from ultralytics import YOLO
-from rtmlib import RTMPose
+import sys, csv, io, pathlib, urllib.request, numpy as np
 
 # tab '전체' (gid 1429034429). Not gviz/tq: its type guessing blanks mixed-type cells.
 SHEET = "https://docs.google.com/spreadsheets/d/1DrtEjF5Be4kNSKaUh7mjh9jJn1mb4IGf1TezljixKh0/export?format=csv&gid=1429034429"
@@ -127,6 +124,10 @@ def run(vid, frames, drive_id, yolo, rtm):
 
 
 if __name__ == "__main__":
+    # heavy imports only when extracting, so build_table.py can import the sheet helpers anywhere
+    import cv2, onnxruntime; onnxruntime.preload_dlls()
+    from ultralytics import YOLO
+    from rtmlib import RTMPose
     fr, drive = labeled_frames(sheet_rows())
     todo = sys.argv[1:] or sorted(fr)
     yolo = YOLO(str(YOLO_PT)); rtm = RTMPose(RTMW, model_input_size=(288, 384), backend="onnxruntime", device="cuda")
