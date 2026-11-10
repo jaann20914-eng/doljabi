@@ -3,7 +3,7 @@ Trains one net like tf_curve.py (all train videos, seed 0), then for every singl
 run/tf_misses/<n>_<row_id>.jpg: start frame, moving limb start (blue), true target (green ring), the 10 candidates
 (red numbers = rank, only those moving the same limb; grey = other limbs), touched hold points (small white).
 Summary: run/tf_misses/summary.txt + sheet_<k>.jpg contact sheets.
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../tf_misses.py
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1110_candidate-review/tf_misses.py
 """
 import sys, csv, pathlib, numpy as np, knn
 from PIL import Image, ImageDraw, ImageFont

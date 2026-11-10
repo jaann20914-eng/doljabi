@@ -8,7 +8,7 @@ hold point within knn.SNAP is drawn as a dashed-looking double ring and named "í
 no touched hold is there: maybe another problem's hold or bare wall).
 Rows without a video frame get the pose skeleton (A joints; B joints on the real panel) drawn on the empty wall photo.
 Writes run/tf_misses/eff_pairs.html (images embedded; served by the "tf-misses" preview, port 8771).
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../eff_pairs.py
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1110_candidate-review/eff_pairs.py
 """
 import sys, csv, io, base64, pickle, pathlib, numpy as np, knn
 from PIL import Image, ImageDraw

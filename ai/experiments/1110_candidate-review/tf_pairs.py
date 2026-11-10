@@ -2,7 +2,7 @@
 Left: what the person did (arrival frame, start dot -> arrival ring of the moving limb). Right: what the transformer
 predicted from the start frame (its top 3, any limb, numbered arrows). Uses run/tf_misses/cands.pkl (tf_misses.py).
 Writes run/tf_misses/pairs.html (images embedded, open in any browser).
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../tf_pairs.py
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1110_candidate-review/tf_pairs.py
 """
 import sys, csv, io, base64, pickle, pathlib, numpy as np, knn
 from PIL import Image, ImageDraw, ImageFont

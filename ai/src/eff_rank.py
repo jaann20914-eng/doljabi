@@ -20,7 +20,7 @@ Compared with the move the person made: is our first pick easier / similar / har
 far (TOL_P), is its cost per arm lower / similar / higher (0.9x-1.1x); and where the real move lands in each order
 (split scoring, tf_curve.rank_split). The cost column is the sorting key itself, so read "goes at least as far" and
 the progress median for the effect.
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../eff_rank.py [N rows | reuse]
+Usage (from run/, AI = <repo>/ai): python $AI/src/eff_rank.py [N rows | reuse]
   reuse = re-rank the saved run/eff_rank.pkl without running the physics again (seconds)
   -> run/eff_rank.txt, run/eff_rank.pkl (per row: real, candidates with veto / progress / effort, the order)
 CPU: pinned to cores 16-21 (6 workers) to keep the laptop under 80%; AFFINITY=0 turns the pin off.

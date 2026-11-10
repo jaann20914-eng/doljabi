@@ -16,7 +16,7 @@ on D["train"] videos subsampled to 25/50/75/100 %, REPEATS runs (different subse
 SPLIT=cv: the 11/09 morning 5-fold cross-validation grouped by video over all rows.
 kNN hold-density always gets the same video subset as its neighbour bank.
 
-Usage (run dir, torch venv): [HOLDS=touched|route] [STEPS=4000] python ../tf_curve.py [quick]   -> tf_curve_<HOLDS>.txt
+Usage (run dir, torch venv, AI = <repo>/ai): [HOLDS=touched|route] [STEPS=4000] python $AI/src/tf_curve.py [quick]   -> tf_curve_<HOLDS>.txt
 HOLDS=route keeps only videos whose problem holds were clicked (holds_route.json) and uses all of them as hold tokens.
 """
 import sys, os, time, numpy as np

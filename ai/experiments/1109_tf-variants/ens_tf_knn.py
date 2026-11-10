@@ -3,7 +3,7 @@ Test v2, all train videos, REPEATS runs; same nets/kNN as tf_curve.py. Mixes:
   interleave   TF1, kNN1, TF2, kNN2, ... (duplicates dropped)
   TF2+kNN      TF top 2, then kNN, then the rest of TF
   RRF w        score = w/(60+rank_TF) + (1-w)/(60+rank_kNN); a candidate in both lists gets both terms
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../ens_tf_knn.py   -> run/ens_tf_knn_<holds>.txt
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1109_tf-variants/ens_tf_knn.py   -> run/ens_tf_knn_<holds>.txt
 """
 import sys, numpy as np, knn
 sys.argv = sys.argv[:1]

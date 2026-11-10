@@ -2,7 +2,7 @@
 1. Transformer top 10 (run/tf_misses/cands.pkl): rejected share of hits (should be ~0) and of misses.
 2. Exhaustive single-limb moves: every limb x every hold point of the scene (holds clicked for the video) and a wall
    grid (WALL_STEP apart, within WALL_R arm of the limb): rejected share by contact type and distance.
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../eval_coarse_cands.py [N rows] -> run/eval_coarse_cands.txt
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1110_coarse-eval/eval_coarse_cands.py [N rows] -> run/eval_coarse_cands.txt
 """
 import sys, os, pickle, collections, multiprocessing, numpy as np, knn, coarse_check as C
 

@@ -1,4 +1,4 @@
-# labelpose — 라벨한 장면 스켈레톤 추출·학습표·kNN 기준선
+# 실험 기록 — 라벨 장면 스켈레톤·학습표·kNN 기준선·후보·물리·효율
 
 Jira: S15P31A203-346(추출·학습표), S15P31A203-351(kNN 기준선). 팀 구글 시트(`전체` 탭, status done)의 동작마다 A(`from_frame`)·B(`to_frame`) 장면만 골라
 스켈레톤을 뽑고, 다음 자세 모델 학습용 표를 만든다. H200 서버(GPU 3)에서 `~/pose_cmp/venv` 로 돌린다.
@@ -39,7 +39,7 @@ CUDA_VISIBLE_DEVICES=3 ../pose_cmp/venv/bin/python label_pose.py [video_id ...] 
 
 다음 동작 추천을 두 단계로 나눈다. 1단계 후보 모델은 사람 데이터로 그럴듯한 동작을 나열한다. 2단계 물리는 확실히 안 되는
 동작만 거르고, 남은 후보를 나아간 거리 대비 힘으로 줄 세운다. 3D 벽에서의 판정은 다른 파트 몫이다.
-실행은 `run/`(moves.npz, moves.csv, out/ 가 있는 곳)에서 `PYTHONPATH=.. python ../<script>.py` 로 한다. torch, scipy, pillow 가 필요하다.
+실행은 `run/`(moves.npz, moves.csv, out/ 가 있는 곳)에서 `PYTHONPATH=<repo>/ai/src python <repo>/ai/<폴더>/<script>.py` 로 한다(폴더 지도는 `ai/README.md`). torch, scipy, pillow 가 필요하다.
 
 - 테스트 v2 (`make_test_v2.py`, `group_problems.py`, `problems.json`, `test_v2_videos.txt`, `test_v2_excluded.txt`):
   문제 단위로 통째로 뺀 테스트. 575줄, 영상 42개. 학습 영상 177개. `knn.load()` 가 이 파일들이 있으면 v2 를 쓴다.

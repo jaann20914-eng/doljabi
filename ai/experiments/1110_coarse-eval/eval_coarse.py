@@ -1,6 +1,6 @@
 """Real-move pass rate of the coarse veto (coarse_check.py). Every labelled move (all videos) is a move a person did,
 so every rejection is a false reject. Prints pass rate, reasons, and pass rate by move kind and by contact mix.
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../eval_coarse.py [N rows]  -> run/eval_coarse.txt
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1110_coarse-eval/eval_coarse.py [N rows]  -> run/eval_coarse.txt
 """
 import sys, os, collections, multiprocessing, numpy as np, knn, coarse_check as C
 

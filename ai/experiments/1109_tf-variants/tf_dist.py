@@ -3,7 +3,7 @@
 lists into the base list; test v2, all train videos, SEEDS runs.
   short expert: train rows whose longest limb move < SHORT_TRAIN arm;  long expert: > LONG_TRAIN arm
 Mixes: base alone | base 8 + short 1 + long 1 | RRF(base, short, long; weights) | base 6 + short 2 + long 2
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../tf_dist.py -> run/tf_dist.txt
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1109_tf-variants/tf_dist.py -> run/tf_dist.txt
 """
 import os, sys, pickle, numpy as np, knn
 sys.argv = sys.argv[:1]

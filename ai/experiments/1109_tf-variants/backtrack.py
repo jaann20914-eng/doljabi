@@ -1,7 +1,7 @@
 """Backtracking in the recommendations (11/09): a candidate that sends a limb back to the spot it left in the previous
 move of the same attempt. How often the transformer proposes it, how often people do it, and the effect of pushing such
 candidates to the end of the list. Uses run/tf_misses/cands.pkl (tf_misses.py: base net, test v2).
-Usage (from run/): PYTHONPATH=.. ../.venv-torch/Scripts/python.exe ../backtrack.py
+Usage (from run/, AI = <repo>/ai): PYTHONPATH=$AI/src python $AI/experiments/1109_tf-variants/backtrack.py
 """
 import sys, csv, pickle, numpy as np, knn
 sys.argv = sys.argv[:1]
