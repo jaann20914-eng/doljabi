@@ -18,7 +18,7 @@ One LP per lean angle (hip position, trunk length, COM position and forces are a
 Move = release (A minus the moving limbs, judged only if >= 2 contacts stay; fewer = dynamic, not judged) + stance B.
 Units: arm units (1 = this person's shoulder-wrist length), image axes (x right, y down) -> wall X = x, Z = -y;
 forces in body weights.
-A limb in the air (a flag) is only a missing contact here. Tried 11/10: adding the flagged leg's mass to the COM
+A limb in the air is only a missing contact here (the labels say 'air', not 'flag'). Tried 11/10: adding the flagged leg's mass to the COM
 changes nothing, because the torso is free to shift and absorbs it. So this check cannot tell a useful flag from a
 useless one; whether to flag comes from the candidate model (what people did), see eff_rank.py.
 ponytail: flat vertical wall, holds as points, one set of reach limits from all climbers scaled by arm length,

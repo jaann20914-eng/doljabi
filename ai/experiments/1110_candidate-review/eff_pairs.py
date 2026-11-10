@@ -3,7 +3,8 @@ first pick of the efficiency order (eff_rank.py: least hand load per arm gained 
 Rows = test v2 rows where the two picks differ: the LONG rows whose efficiency pick moves a limb the farthest (the
 risk: long reaches the effort model may under-rate) + N_EVEN more spread evenly over the rest.
 Yellow cross = the top (highest hold point touched in the attempt). Uses run/eff_rank.pkl and run/tf_misses/cands.pkl.
-Arrival mark = contact type: ring = hold, square = wall (smear / palm), X = air (flag). A hold arrival with no known
+Arrival mark = contact type: ring = hold, square = wall (smear / palm), X = air (limb off the wall; not
+necessarily a flag, the labels only record 'in the air'). A hold arrival with no known
 hold point within knn.SNAP is drawn as a dashed-looking double ring and named "홀드 없는 곳" (the model said hold, but
 no touched hold is there: maybe another problem's hold or bare wall).
 Rows without a video frame get the pose skeleton (A joints; B joints on the real panel) drawn on the empty wall photo.
@@ -44,7 +45,7 @@ def stat(x):
     return f"나아감 {x['progress']:.2f} arm, {e}{cst}"
 
 
-CT = ["홀드", "벽 딛기/짚기", "플래깅(허공)"]
+CT = ["홀드", "벽 딛기/짚기", "허공"]          # the label only says "in the air"; it does not say flag
 BONES = [(5, 7), (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16)]
 JA, JB = d["A"][ok], d["B"][ok]
 
@@ -66,7 +67,7 @@ def entry(i, g):
     cap = limbs(i, mv, tgt, ct) if mv.any() else ""
     for l, p in g["flags"]: mv[l] = True; tgt[l] = p; ct[l] = 2
     fl = ", ".join(LIMB[l] for l, _ in g["flags"])
-    return (mv, tgt, ct), (cap + (" · 함께: " if cap else "") + f"{fl} 플래깅" if fl else cap)
+    return (mv, tgt, ct), (cap + (" · 함께: " if cap else "") + f"{fl} 허공" if fl else cap)
 
 
 def mark(dr, i, m, b, ct, col):
@@ -111,8 +112,8 @@ html = ("<!doctype html><meta charset=utf-8><title>효율 추천 비교</title><
         ".card{border-bottom:1px solid #444;padding:12px 0}h3{margin:4px 0;font-size:16px}</style>"
         f"<h2>효율 추천 비교 {len(show)}개 (test v2, 두 추천이 다른 {len(rows)}행 중)</h2>"
         "<p>왼쪽 = 사람이 실제로 한 동작(도착 프레임, 초록). 가운데 = 트랜스포머 1위(출발 프레임, 빨강). 오른쪽 = 효율 1위(출발 프레임, 파랑). "
-        "플래깅은 따로 된 추천이 아니라 손 동작에 딸린 것으로 표시함(글에서 '함께: 왼발 플래깅'). "
-        "도착 표시: 동그라미 = 홀드, 네모 = 벽 딛기/짚기, X = 플래깅(허공), 흰 테두리가 더 있는 동그라미 = 홀드라고 했지만 아는 홀드가 없는 곳. "
+        "허공으로 가는 손발은 따로 된 추천이 아니라 손 동작에 딸린 것으로 표시함(글에서 '함께: 왼발 허공'). 허공 = 벽에서 뗀 상태이고 플래깅인지는 라벨에 없음. "
+        "도착 표시: 동그라미 = 홀드, 네모 = 벽 딛기/짚기, X = 허공, 흰 테두리가 더 있는 동그라미 = 홀드라고 했지만 아는 홀드가 없는 곳. "
         "영상 프레임이 없는 행은 빈 벽 사진에 자세 뼈대를 그렸음(실제 칸은 도착 자세, 나머지는 출발 자세). "
         "노란 십자 = 탑(그 시도에서 닿은 가장 높은 홀드 점). 흰 점 = 홀드 점. 힘 = 손에 걸리는 최대 힘(체중 배수). "
         f"1 arm당 = (0.05 + 힘) ÷ 나아간 거리, 작을수록 효율적. 앞의 {LONG}개는 효율 추천이 가장 멀리 뻗는 행.</p>" + "".join(cards))

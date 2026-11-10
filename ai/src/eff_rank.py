@@ -10,7 +10,10 @@ moves; a move that goes twice as far for 1.5x the load is the better one).
              near-zero load does not win the division whatever its length.
   order    = candidates with progress >= P_MIN first, by cost, ties by the transformer's order; then the rest in
              the transformer's order. Vetoed candidates are dropped.
-Flag (a limb to the air) = part of the move it goes with, not a move of its own (11/10). Candidates are grouped
+A limb sent to the air = part of the move it goes with, not a move of its own (11/10). The labels only record
+  'in the air' (contact A), not flagging: 62% of the feet sent to the air land on a contact in the very next move
+  (a foot caught mid-step), 22% stay in the air while another limb moves (flag-like or dangling). Below, 'flag'
+  is shorthand for an attached air limb. Candidates are grouped
   into entries by the limbs that land on a contact (same limbs, targets within knn.HIT); a limb the candidate sends
   to the air is a flag attached to that entry. A candidate that only sends a limb to the air is attached, as a flag
   option, to every entry that moves a hand and leaves that limb alone (alone it would have progress 0 and always
