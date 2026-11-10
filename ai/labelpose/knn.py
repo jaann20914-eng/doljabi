@@ -1,6 +1,6 @@
 """kNN baseline for the next move, plus the fixed test set and the scoring every model will share.
 
-Data: moves.npz from build_table.py (ok rows only). Coordinates are arm-length units around the COM of A.
+Data: moves.npz from build_table.py (ok_label rows; D["body"] marks rows whose body pose is trustworthy). Coordinates are arm-length units around the COM of A.
 A candidate = (set of limbs that move, target point per moving limb, arrival contact per moving limb).
 Hit = same limb set as the truth and every target within HIT (0.15 arm) of the true B limb end.
 
@@ -14,24 +14,35 @@ a learning curve over 25/50/75/100% of training videos, and bootstrap CIs over t
 
 Usage (server, ~/label_pose): ../pose_cmp/venv/bin/python knn.py  -> knn_result.txt, test_videos.txt
 """
-import csv, json, pathlib, numpy as np
+import csv, json, os, pathlib, numpy as np
 
-HIT, KS, LAM, NN, SNAP = 0.15, (1, 3, 10), 0.5, 60, 0.5
+HIT, KS, LAM, NN, SNAP = 0.15, (1, 3, 5, 10), 0.5, 60, 0.5
 WALL_TOL = 0.3          # wall/air arrival: right contact type and within 0.3 arm counts (the whole wall is usable)
 SWAP = [1, 0, 3, 2]                                   # lh<->rh, lf<->rf
 
 
+def ok_rows(d):
+    """Rows every script works on: the usable labels (ok_label). Tables from before 11/09 only have 'ok' (= ok_body)."""
+    return d["ok_label"] if "ok_label" in d else d["ok"]
+
+
 def load():
     d = np.load("moves.npz"); m = list(csv.DictReader(open("moves.csv", encoding="utf-8")))
-    ok = d["ok"]
+    ok = ok_rows(d)
     vid = np.array([r["video_id"] for r in m])[ok]
     D = dict(ea=d["end_a"][ok], eb=d["end_b"][ok], ca=d["ct_a"][ok].astype(int), cb=d["ct_b"][ok].astype(int),
-             mv=d["moved"][ok].astype(bool), vid=vid, split=d["split"][ok])
+             mv=d["moved"][ok].astype(bool), vid=vid, split=d["split"][ok],
+             body=d["ok_body"][ok] if "ok_body" in d else np.ones(ok.sum(), bool))   # body joints trustworthy
     tv = pathlib.Path("test_videos.txt")              # freeze the test set the first time
     if not tv.exists():
         tv.write_text("\n".join(sorted(set(vid[D["split"] == "test"]))) + "\n")
     test = set(tv.read_text().split())
-    D["test"] = np.isin(vid, list(test))
+    D["test"] = np.isin(vid, list(test)); D["train"] = ~D["test"]
+    v2 = pathlib.Path("test_v2_videos.txt")           # test v2 (11/09, make_test_v2.py): top attempts, whole problems held out
+    if v2.exists() and os.environ.get("TEST") != "v1":
+        mt = np.array([r["move_type"] for r in m])[ok]
+        D["test"] = np.isin(vid, v2.read_text().split()) & (mt != "prep")          # prep moves are not scored
+        D["train"] = ~np.isin(vid, pathlib.Path("test_v2_excluded.txt").read_text().split())
     # hold points of each attempt: every clicked limb point with contact H, from all rows (ok or not), in pixels
     att = np.array([r["attempt_id"] for r in m]); arm, com = d["arm_px"], d["com_a_px"]
     px = {}
@@ -60,7 +71,23 @@ def load():
             if vid[n] in G:
                 H, W = np.load(pathlib.Path("out") / f"{vid[n]}.npz")["hw"]
                 D["regions"][n] = [(np.array(q) * [W, H] - com[i]) / arm[i] for q in G[vid[n]]]
+    # spot each limb left in the previous move of the same attempt, in this row's coords (11/09, see back_last)
+    att = {}
+    for k, r in enumerate(m): att.setdefault(r["attempt_id"], []).append((int(r["from_frame"]), k))
+    prev = {k: max([x for x in v if x[0] < f], default=(0, None))[1] for v in att.values() for f, k in v}
+    D["back"] = []
+    for i in np.where(ok)[0]:
+        p = prev[i]
+        D["back"].append({} if p is None else {int(l): (d["end_a"][p][l] * d["arm_px"][p] + d["com_a_px"][p] - d["com_a_px"][i]) / d["arm_px"][i]
+                                               for l in np.where(d["moved"][p])[0]})
     return D
+
+
+def back_last(cands, bp):
+    """Candidates sending a limb back to the spot it left in the previous move go to the end of the list (user rule
+    11/09). People do it in 1.4 % of test v2 rows; test v2 transformer hit@3 0.421 -> 0.419 (backtrack.py)."""
+    back = lambda c: any(l in bp and np.linalg.norm(c[1][l] - bp[l]) < HIT for l in np.where(c[0])[0])
+    return [c for c in cands if not back(c)] + [c for c in cands if back(c)]
 
 
 def mirror(D, idx):
@@ -81,14 +108,18 @@ def key(ea):
 
 
 def snap(cands, holds):
-    """Move each target of a limb arriving on a hold (contact 0) to the nearest known hold within SNAP."""
+    """Move each target of a limb arriving on a hold (contact 0) to the nearest known hold within SNAP.
+    A candidate with a hold arrival that has no known hold within SNAP is dropped (11/10): it would send a limb to
+    another problem's hold or to bare wall while calling it a hold (33% of the transformer's top 10 before this).
+    Wall (smear / palm) and air (flag) arrivals are free points and stay."""
     out = []
     for mv, tgt, ct in cands:
-        t = tgt.copy()
+        t = tgt.copy(); known = True
         for l in np.where(mv & (ct == 0))[0]:
             dist = np.linalg.norm(holds - t[l], axis=1)
             if dist.min() < SNAP: t[l] = holds[dist.argmin()]
-        out.append((mv, t, ct))
+            else: known = False
+        if known: out.append((mv, t, ct))
     return out
 
 
@@ -176,19 +207,25 @@ def poly_dist(p, poly):
     return 0.0 if (cross & (p[0] < xint)).sum() % 2 else d
 
 
+def region_point(poly, p):
+    """p if inside the polygon, else the nearest point on its edges."""
+    if poly_dist(p, poly) == 0: return p
+    a, b = poly, np.roll(poly, -1, 0); ab = b - a
+    t = np.clip(((p - a) * ab).sum(1) / np.maximum((ab * ab).sum(1), 1e-12), 0, 1)
+    q = a + t[:, None] * ab
+    return q[np.linalg.norm(q - p, axis=1).argmin()]
+
+
 def which_hold(p, polys):
     d = np.array([poly_dist(p, q) for q in polys]); j = int(d.argmin())
     return j if d[j] <= HIT else -1
 
 
-def region_cands(B, ea, ca, polys, sigma=0.25):
-    """Candidates over whole hold regions and the whole wall.
-    Hold arrival: every (limb, hold) scored by neighbour targets near the hold region (0 inside it).
-    Wall/air arrival: neighbour targets kept as free points, scored by how many same-limb same-contact targets are nearby.
-    Multi-limb: grouped by (limbs, holds), scored by count. Each candidate = (mv, target, contact, hold id per limb)."""
+def neighbours(B, ea, ca, polys, sigma=0.25):
+    """What the NN nearest stances did next: hs (4, holds) kernel score of single-limb hold arrivals per hold region,
+    free {(limb, contact): [targets]} of single-limb wall/air arrivals, multi {(mv, holds, contacts): [targets]}."""
     d = np.linalg.norm(key(B["ea"]) - key(ea)[None], axis=2).sum(1) + LAM * (B["ca"] != ca).sum(1)
     hs, free, multi = np.zeros((4, len(polys))), {}, {}
-    cen = np.array([q.mean(0) for q in polys])
     for j in np.argsort(d)[:NN]:
         mv, t, ct = B["mv"][j], ea + (B["eb"][j] - B["ea"][j]), B["cb"][j]
         if mv.sum() == 1:
@@ -203,6 +240,16 @@ def region_cands(B, ea, ca, polys, sigma=0.25):
                 hid[l] = int(np.argmin([poly_dist(t[l], q) for q in polys]))
             k = (tuple(mv), tuple(hid), tuple(ct * mv))
             multi.setdefault(k, []).append(t)
+    return hs, free, multi
+
+
+def region_cands(B, ea, ca, polys, sigma=0.25):
+    """Candidates over whole hold regions and the whole wall.
+    Hold arrival: every (limb, hold) scored by neighbour targets near the hold region (0 inside it).
+    Wall/air arrival: neighbour targets kept as free points, scored by how many same-limb same-contact targets are nearby.
+    Multi-limb: grouped by (limbs, holds), scored by count. Each candidate = (mv, target, contact, hold id per limb)."""
+    hs, free, multi = neighbours(B, ea, ca, polys, sigma)
+    cen = np.array([q.mean(0) for q in polys])
     out = []
     for l, h in zip(*np.nonzero(hs > 1e-3)):
         mv = np.zeros(4, bool); mv[l] = True; tg = ea.copy(); tg[l] = cen[h]; hid = np.full(4, -1); hid[l] = h
@@ -267,9 +314,9 @@ def report(name, ranks, ct, vids, rng):
 
 def main():
     D = load(); rng = np.random.default_rng(0)
-    tr = np.where(~D["test"])[0]; te = np.where(D["test"])[0]
+    tr = np.where(D["train"])[0]; te = np.where(D["test"])[0]
     out = [f"ok rows {len(D['vid'])}, train(+val) {len(tr)} rows / {len(set(D['vid'][tr]))} videos, "
-           f"test {len(te)} rows / {len(set(D['vid'][te]))} videos (frozen in test_videos.txt)",
+           f"test {len(te)} rows / {len(set(D['vid'][te]))} videos (TEST=v1: test_videos.txt, else test_v2_videos.txt)",
            f"hit = same moved-limb set and every target within {HIT} arm; kNN lambda {LAM}, {NN} neighbours, mirror on", ""]
     B = bank(D, tr)
     r, _ = score(D, tr[:50], B, knn_cands)            # self-check: a query inside the bank finds its own move first
