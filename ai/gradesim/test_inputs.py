@@ -60,11 +60,52 @@ assert sim.penetration() > 0.05 and "홀드 x1" in sim.hit(), sim.hit()
 sim.m.geom_pos[g] = old
 mujoco.mj_kinematics(sim.m, sim.d)
 c = sim.d.geom_xpos[sim.holds["a"]].copy()
-p0, p1 = c - 0.3 * side, c + 0.3 * side
-assert (sim.path_point("RH", p0, p1, 0.5) - c) @ n >= sim.m.geom_rbound[sim.holds["a"]] + 0.05
-sim.allow = {"RH": {"a"}}
-assert np.allclose(sim.path_point("RH", p0, p1, 0.5), (p0 + p1) / 2 + score.LIFT * n)
-sim.allow = {}
+p0, p1 = c - 0.1 * side, c + 0.1 * side               # low over the 3 cm hold: lifted to its top + hand size
+low = (1 - 0.1) * p0 + 0.1 * p1 + score.LIFT * np.sin(0.1 * np.pi) * n
+assert (low - c) @ n < 0.08 <= (sim.path_point("RH", p0, p1, 0.1) - c) @ n and "a" in sim.detour
+sim.allow = {"RH": {"a"}}                              # its own target is not in the way
+assert np.allclose(sim.path_point("RH", p0, p1, 0.1), low)
+sim.bend = 0.3                                         # a sideways bow is widest mid-way
+assert abs((sim.path_point("RH", p0, p1, 0.5) - c) @ side - 0.3) < 1e-9
+sim.allow, sim.bend, sim.detour = {}, 0.0, set()
+
+# front of the thigh: hip extended 20 deg -> knee flexion capped at 120; hip flexed -> free
+x[:] = 0
+x[ix("L_hip_flex")], x[ix("L_knee")] = np.radians(-20), np.radians(140)
+assert abs(np.degrees(sim.hamstring(x)[2]) - 20) < 0.5, np.degrees(sim.hamstring(x))
+x[ix("L_hip_flex")] = np.radians(30)
+assert max(sim.hamstring(x)) == 0
+# strength over the range: full in the middle, half when pushing into a limit, passive pull back only near a limit
+x[6:] = 0.5 * (sim.lo[6:] + sim.hi[6:])
+sim.set_x(x)
+up, dn, pas = sim.joint_caps(sim.d)
+L = sim.dof_lim[sim.jr]
+assert np.allclose(up, L) and np.allclose(dn, L) and np.allclose(pas, 0)
+x[6:] = sim.hi[6:]
+sim.set_x(x)
+up, dn, pas = sim.joint_caps(sim.d)
+assert np.allclose(up, 0.5 * L) and np.allclose(dn, L) and np.allclose(pas, -0.15 * L)
+
+# matching: a second hand goes beside the first if the hold is wide enough
+spot, short = sim.share("s1", "RH")
+assert spot == "s1+RH" and sim.base(spot) == "s1" and sim.base("s1") == "s1"
+assert abs((sim.target(spot) - sim.target("s1")) @ side - 0.8 * HUMAN["hand_w"]) < 1e-9
+g = sim.holds["s2"]
+half = sim.m.geom_aabb[g][3:].copy()
+sim.m.geom_aabb[g][3:] = 0.03                        # a 6 cm hold: no room for a second hand
+spot, short = sim.share("s2", "LH")
+assert spot is None and abs(short[0] - 0.06) < 1e-9
+sim.m.geom_aabb[g][3:] = half
+# endurance: all-out lasts seconds, a light load has no limit, and it falls as the load rises
+assert score.endurance_s(0.1) == np.inf and 5 < score.endurance_s(1.0) < 7 and score.endurance_s(2.0) == 2.0
+assert score.endurance_s(0.3) > score.endurance_s(0.6) > score.endurance_s(0.9)
+
+# hold type scales the hand pull cap; a hook hold lets the foot pull (second, capped cone)
+sim.hold_info = {"s1": {"type": "crimp"}, "f1": {"hook": True}}
+assert abs(sim.pull_cap("LH", "s1") - 0.65 * sim.grip) < 1e-9 and sim.pull_cap("RH", "s2") == sim.grip
+assert sim.pull_cap("RF", "f2") is None and len(sim.cones("RF", "f2")) == 1
+assert len(sim.cones("LF", "f1")) == 2 and abs(sim.pull_cap("LF", "f1") - sim.grip * 0.5 / sim.grip_bw) < 1e-9
+sim.hold_info = {}
 
 loose = Sim(build((HERE / "wall_dummy.xml").resolve(), dict(height=1.7, flex=1.2), 15, None), 65, 1.0)
 assert abs(np.degrees(loose.slr) - 96) < 0.5, np.degrees(loose.slr)

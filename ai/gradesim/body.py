@@ -21,9 +21,26 @@ ROM = {
 # raise ~80 deg for an average adult (passive SLR norm 70-90), and each degree of knee bend frees about half a
 # degree more (hamstring moment arm ~3 cm at the knee vs ~6 cm at the hip). Real climbing poses agree: with the
 # knee under 15 deg the hip never passed 50 deg in 7,956 video poses. Scaled by flex like the ROM.
-# ponytail: hamstrings only; gastrocnemius (knee-ankle) and rectus femoris (hip-knee) couplings if they bite.
 SLR_DEG = 80.0
 HAM_SLOPE = 0.5
+# (No knee-ankle rule for the calf: the textbook 10 deg straight-knee dorsiflexion is unloaded; 22-30% of the real
+# climbing poses were past it, and the ankle ROM of 25 deg already is about what a loaded straight-leg ankle does.)
+# Rectus femoris spans hip and knee: heel-to-buttock ~135 deg of knee flexion with the hip neutral, less with the
+# hip extended, the full range with it flexed.
+RF_DEG = 135.0
+RF_SLOPE = 0.75
+# Strength over the range of motion. A muscle is weak when shortened, so the torque that pushes a joint further
+# toward a limit falls off near that limit: END_STRENGTH of the mid-range value at the limit, tapering over the
+# outer END_TAPER of the range (isometric torque-angle curves: roughly half of peak at the ends).
+# Stretched tissue pulls back: a passive torque toward mid-range that rises (exponentially) over the last
+# PASSIVE_DEG before a limit to PASSIVE_END x the joint's max torque (Riener & Edrich 1999: hip ~35 Nm, knee ~25 Nm,
+# ankle ~20 Nm at end range). Not at a limit of exactly 0 (knee / elbow fully straight: a bony stop, not a stretch).
+# ponytail: one curve for every joint; the straight-knee / straight-elbow lock that carries load for free is
+# not modelled (conservative).
+END_STRENGTH = 0.5
+END_TAPER = 0.25
+PASSIVE_END = 0.15
+PASSIVE_DEG = 15.0
 # Max isometric joint torque, Nm, same both directions. ponytail: rough adult values; strength scales them.
 # (first matching key wins, so "ankle_inv" comes before "ankle")
 TORQUE = {"waist": 200, "shoulder": 100, "elbow": 70, "wrist": 25, "hip": 180, "knee": 200, "ankle_inv": 40,
@@ -36,6 +53,10 @@ GRIP_BW = 0.8                        # max pull per hand, body weights. ponytail
 # Load t = worst joint torque or grip pull / its limit. The limits are rough adult values (about +-20%), so a
 # move that needs up to LOAD_BAND x the limits is "borderline": possible for a climber 15% stronger than the
 # model (statics: 1 < t <= LOAD_BAND; dynamics: fails at 1x, works with motors and grips at LOAD_BAND x).
+# Max hand pull by hold type, as a share of the jug value (GRIP_BW). ponytail: placeholders in the usual order
+# (jug > edge > crimp > pinch / pocket > sloper), not measured; replace when hold types and test hangs exist.
+GRIP_TYPE = {"jug": 1.0, "edge": 0.8, "crimp": 0.65, "pinch": 0.5, "pocket": 0.5, "sloper": 0.45, "volume": 0.45}
+HOOK_BW = 0.5   # max pull of a heel / toe hook, body weights (only on holds marked hook). ponytail: a guess
 LOAD_BAND = 1.15
 
 

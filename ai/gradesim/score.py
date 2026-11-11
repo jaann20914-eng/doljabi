@@ -27,13 +27,15 @@ from scipy.spatial.transform import Rotation
 
 import dynamics
 from pose_prior import PosePrior
-from body import CONTACT_NM, GRIP_BW, HAM_SLOPE, LIMBS, LOAD_BAND, ROM, SLR_DEG, build_xml, cone, torque_limit
+from body import (CONTACT_NM, GRIP_TYPE, HOOK_BW, END_STRENGTH, END_TAPER, GRIP_BW, HAM_SLOPE, LIMBS, LOAD_BAND,
+                  PASSIVE_DEG, PASSIVE_END, RF_DEG, RF_SLOPE, ROM, SLR_DEG, build_xml, cone, torque_limit)
 
 G = 9.81
 # Person-side coefficients (human.json overrides; see INTERFACE.md section 3).
 HUMAN = {"height": 1.70, "ape": 1.0, "mass": 65.0, "flex": 1.0, "strength": 1.0, "grip_bw": GRIP_BW,
          "skin_mu": 0.9, "shoe_mu": 1.0, "hip_wall": 0.18, "contact_nm": dict(CONTACT_NM),
-         "grip_turn_deg": {"H": 20, "F": 45}, "load_band": LOAD_BAND, "snap_cm": 8, "snap_max_cm": 30}
+         "grip_turn_deg": {"H": 20, "F": 45}, "load_band": LOAD_BAND, "snap_cm": 8, "snap_max_cm": 30,
+         "hand_w": 0.09, "foot_w": 0.10, "move_s": 4.0}
 GRIP_TURN = {"H": np.radians(20), "F": np.radians(45)}  # free turn of a held hand / foot on its hold
 W_PRIOR = 1.0       # weight of the real-pose prior in the IK (sqrt of -log density)
 # A pose scoring above this on the prior (-log density) is rarer than 99% of real climbing poses: the move fails.
@@ -48,6 +50,8 @@ PLAN_MARGIN = 1.0  # statics judges at the real limits, like the dynamics judge 
 COLOR = {"pass": [0.1, 0.75, 0.2], "borderline": [0.55, 0.35, 0.85], "dynamic": [0.95, 0.7, 0.0], "fail": [0.9, 0.1, 0.1]}
 LABEL = {"pass": "통과", "borderline": "경계", "dynamic": "동적", "fail": "실패"}
 P = "c_"  # prefix of every climber element in the merged model
+# what Sim.hamstring() checks, in its order (left, right for each)
+LIMIT_KO = ["무릎 편 채 다리를 너무 높이 듦 (햄스트링)"] * 2 + ["골반을 젖힌 채 무릎을 너무 접음 (허벅지 앞)"] * 2
 PART_KO = {"pelvis": "골반", "torso": "몸통", "uarm": "위팔", "farm": "아래팔", "hand": "손", "thigh": "허벅지",
            "shank": "정강이", "foot": "발"}
 # Predicted pose keypoints (MediaPipe names) -> model point: body joint centre, or site:<name>.
@@ -162,6 +166,7 @@ class Sim:
         self.hip_min = hip_wall                       # closest the pelvis centre gets to the wall, m
         self.hold_info = {}                           # hold -> {mu, mu_is_pair, load_dir, problems, noise}
         self.smears = {}                              # virtual holds: a spot on the bare wall a foot smears on
+        self.spots = {}                               # name -> (hold, world offset): a second limb beside the first
         names = [m.geom(i).name for i in range(m.ngeom)]
         climber = {i for i in range(m.ngeom) if m.body(m.geom_bodyid[i]).name.startswith(P)}
         self.holds = {n[5:]: i for i, n in enumerate(names) if n.startswith("hold")}
@@ -197,6 +202,7 @@ class Sim:
         self.rb = rb
         self.allow = {}                               # limb -> holds it may sit in besides its own (set per move)
         self.detour = set()                           # holds the moving limb's path had to go over (this move)
+        self.bend = 0.0                               # sideways bow of the moving limb's path, m (this move)
         # Dynamics: body parts collide with the wall, floor and holds (not each other); hands / feet are held
         # by grips. The body masks too: MuJoCo's first-pass filter reads those, and they were fixed at compile.
         m.geom_contype[self.check] = 2
@@ -215,12 +221,15 @@ class Sim:
         self.dof_lim = np.zeros(m.nv)
         self.dof_lim[self.jr] = [torque_limit(m.joint(j).name, strength) for j in hinge]
         self.grip = grip_bw * mass * G * strength  # max pull per hand, N
+        self.grip_bw = grip_bw
         # Real-climbing pose prior (pose_prior.py). Joint limits alone allow any legal-but-inhuman combination.
         prior_file = Path(__file__).with_name("pose_prior.npz")
         self.prior = PosePrior(prior_file, [m.joint(j).name[len(P):] for j in hinge]) if prior_file.exists() else None
         full = [m.joint(j).name[len(P):] for j in hinge]
         self.ham = [(s, 6 + full.index(s + "_knee")) for s in "LR"]
+        self.leg_q = [(self.hq[full.index(s + "_hip_flex")], self.hq[full.index(s + "_knee")]) for s in "LR"]
         flex = self.hi[6 + full.index("L_hip_flex")] / np.radians(min(ROM["hip_flex"][1], 170))   # the climber's flex
+        self.flex = flex
         self.slr = np.radians(SLR_DEG) * flex
 
     def hamstring(self, x=None):
@@ -235,7 +244,22 @@ class Sim:
             v = Rp.T @ (self.d.body(f"{P}{s}_shank").xpos - self.d.body(f"{P}{s}_thigh").xpos)
             up = np.arccos(np.clip(-v[2] / np.linalg.norm(v), -1, 1))    # 0 = hanging straight down
             out.append(max(0.0, up - (self.slr + HAM_SLOPE * self.d.qpos[self.hq[k - 6]])))
+        # same idea for the front of the thigh (hip extended -> less knee flexion); order as LIMIT_KO
+        q = self.d.qpos
+        out += [max(0.0, q[kn] - (np.radians(RF_DEG) * self.flex + RF_SLOPE * q[hf])) for hf, kn in self.leg_q]
         return out
+
+    def joint_caps(self, d):
+        """Per hinge at the pose in d: torque capacity toward the upper limit, toward the lower limit, and the
+        passive torque of stretched tissue (signed, toward mid-range). See END_STRENGTH / PASSIVE_END in body.py."""
+        q, lo, hi = d.qpos[self.hq], self.lo[6:], self.hi[6:]
+        band = END_TAPER * (hi - lo)
+        L = self.dof_lim[self.jr]
+        taper = lambda dist: END_STRENGTH + (1 - END_STRENGTH) * np.clip(dist / band, 0, 1)
+        ramp = lambda u: np.expm1(3 * np.clip(u, 0, 1)) / np.expm1(3)
+        w = np.radians(PASSIVE_DEG)
+        passive = PASSIVE_END * L * (ramp((lo + w - q) / w) * (lo != 0) - ramp((q - (hi - w)) / w))
+        return L * taper(hi - q), L * taper(q - lo), passive
 
     # --- pose <-> x = [root pos, root rotvec, hinge angles]
     def set_x(self, x):
@@ -257,10 +281,31 @@ class Sim:
         """Wall-frame cm (x right, y up the panel, z out) -> world metres."""
         return self.wall_pos + self.wall_R @ (np.asarray(p_cm, float) / 100)
 
+    def base(self, name):
+        """The hold a contact name stands for (a shared-hold spot 'a+RH' is on hold 'a')."""
+        return self.spots[name][0] if name in self.spots else name
+
+    def share(self, hold, limb):
+        """A second hand / foot on a hold another limb already holds (a match): it goes beside the first, 0.8 of
+        its own width to its own side (hands squeeze together), and its centre may hang 2 cm past the hold's edge.
+        Returns (spot name, None), or (None, (hold width, width needed)) when the hold is too narrow.
+        ponytail: the first limb stays on the centre; side by side along the wall's x only."""
+        g, u = self.holds[hold], self.wall_R[:, 0]
+        half = float(np.abs(self.d.geom_xmat[g].reshape(3, 3).T @ u) @ self.m.geom_aabb[g][3:])
+        d = 0.8 * HUMAN["hand_w" if limb[1] == "H" else "foot_w"]
+        if d > half + 0.02:
+            return None, (2 * half, 2 * (d - 0.02))
+        name = f"{hold}+{limb}"
+        self.spots[name] = (hold, (1 if limb[0] == "R" else -1) * d * u)
+        return name, None
+
     def hold_frame(self, name):
         # ponytail: every hold faces out of the main panel (wall z); per-panel normals from panels.json later.
         if name in self.smears:
             return self.smears[name].copy(), self.wall_R[:, 2].copy()
+        if name in self.spots:
+            hold, off = self.spots[name]
+            return self.d.geom(f"hold_{hold}").xpos + off, self.wall_R[:, 2].copy()
         return self.d.geom(f"hold_{name}").xpos.copy(), self.wall_R[:, 2].copy()
 
     def snap(self, xyz, problem=None):
@@ -292,7 +337,8 @@ class Sim:
         for i in np.flatnonzero(near):
             limb, hold = self.pair_hold[i]
             if hold is not None and (self.hold_info.get(hold, {}).get("noise")
-                                     or (limb and (on.get(limb) == hold or hold in self.allow.get(limb, ())))):
+                                     or (limb and (self.base(on.get(limb)) == hold
+                                                   or hold in self.allow.get(limb, ())))):
                 continue
             dist = mujoco.mj_geomDistance(m, d, self.pair_a[i], self.pair_b[i], 0.1, None)
             out[i] = max(0.0, -dist - self.pair_tol[i])
@@ -319,14 +365,17 @@ class Sim:
         i = int(c.argmax())
         return f"{self.geom_ko(self.pair_a[i])}-{self.geom_ko(self.pair_b[i])} {100 * c[i]:.0f} cm"
 
-    def blockers(self, contacts=None, eps=0.01):
-        """Holds the body touches (within eps) at the pose set now, besides the ones it sits on: what a reach that
-        fell short was pressed against. (The wall is left out: hands and feet always sit about 1 cm off it.)"""
-        on, out = contacts or {}, []
+    def blockers(self, limb, contacts=None, eps=0.01):
+        """Holds the moving limb (its hand / foot and the two segments above it) touches, within eps, at the pose
+        set now, besides the holds anyone is on: what a reach that fell short was pressed against."""
+        chain = {"H": ("uarm", "farm", "hand"), "F": ("thigh", "shank", "foot")}[limb[1]]
+        mine = {f"{P}{limb[0]}_{part}" for part in chain}
+        used = {self.base(h) for h in (contacts or {}).values()} | self.allow.get(limb, set())
+        out = []
         for i, (a, b) in enumerate(zip(self.pair_a, self.pair_b)):
-            limb, hold = self.pair_hold[i]
-            if b not in self.holds.values() or self.hold_info.get(hold, {}).get("noise") or (
-                    limb and (on.get(limb) == hold or hold in self.allow.get(limb, ()))):
+            hold = self.pair_hold[i][1]
+            if hold is None or hold in used or self.hold_info.get(hold, {}).get("noise") \
+                    or self.m.body(self.m.geom_bodyid[a]).name not in mine:
                 continue
             if np.linalg.norm(self.d.geom_xpos[a] - self.d.geom_xpos[b]) < self.rb[a] + self.rb[b] + eps \
                     and mujoco.mj_geomDistance(self.m, self.d, a, b, 0.1, None) < eps:
@@ -334,25 +383,29 @@ class Sim:
         return sorted(set(out))
 
     def path_point(self, limb, p0, p1, s):
-        """Where the moving hand / foot is at s in [0, 1]: straight from p0 to p1, LIFT off the wall mid-way, and
-        pushed further out over any hold on the way (except its start and target) so it goes over it, not through.
-        ponytail: out along the wall normal only; going around a hold sideways is not tried."""
-        n = self.wall_R[:, 2]
-        p = (1 - s) * p0 + s * p1 + LIFT * np.sin(np.pi * s) * n
+        """Where the moving hand / foot is at s in [0, 1]: straight from p0 to p1, LIFT off the wall mid-way, bent
+        sideways by self.bend (m along the wall's x; 0 unless the straight path failed), and pushed out over any
+        hold it would pass through (the hold's box grown by the hand size; not its start and target holds).
+        ponytail: over (along the wall normal) or one sideways bow; no real path planning."""
+        n, side = self.wall_R[:, 2], self.wall_R[:, 0]
+        p = (1 - s) * p0 + s * p1 + np.sin(np.pi * s) * (LIFT * n + self.bend * side)
         r = 0.05                                      # hand / foot size around its end point
         for k, g in self.holds.items():
             if k in self.allow.get(limb, ()) or self.hold_info.get(k, {}).get("noise"):
                 continue
-            v = p - self.d.geom_xpos[g]
-            R = self.m.geom_rbound[g]
-            if np.linalg.norm(v - (v @ n) * n) < R + r and v @ n < R + r + 0.01:   # passing over this hold
-                p = p + (R + r + 0.01 - v @ n) * n
+            R = self.d.geom_xmat[g].reshape(3, 3)
+            half = self.m.geom_aabb[g][3:] + r
+            q = R.T @ (p - self.d.geom_xpos[g]) - self.m.geom_aabb[g][:3]     # in the hold's box frame
+            if np.all(np.abs(q) < half):              # inside: move out along the wall normal to the box face
+                nl = R.T @ n
+                t = min((np.sign(nl[i]) * half[i] - q[i]) / nl[i] for i in range(3) if abs(nl[i]) > 1e-9)
+                p = p + (t + 0.01) * n
                 self.detour.add(k)
         return p
 
     # --- reach
     def ik(self, x0, fixed: dict, free: dict | None = None, com_at=None, pelvis_at=None, w=300.0, orient=None,
-           w_free=10.0, prior=True, style=True, hip_d=0.25, hint=None, w_hint=5.0):
+           w_free=10.0, prior=True, style=True, hip_d=0.25, hint=None, w_hint=5.0, w_com=3.0):
         """Limb ends in `fixed` (limb -> hold) stay on their holds and the body stays out of the wall (weight 300,
         effectively hard); `free` limbs (limb -> world point) only reach toward their point (weight 10), so an
         unreachable point leaves the fixed limbs where they are. Returns x, max fixed drift, max free miss, penetration."""
@@ -392,7 +445,7 @@ class Sim:
             if hint:                                  # predicted pose: pull each keypoint toward it
                 extra += [w_hint * (self.keypoint(k) - q) for k, q in hint.items()]
             if style:                                 # placement wish: hips hip_d off the wall, centre of mass
-                extra += [[2 * (d_wall - hip_d), 3 * (self.com() - com_at) @ side],   # at com_at sideways,
+                extra += [[2 * (d_wall - hip_d), w_com * (self.com() - com_at) @ side],   # at com_at sideways,
                           0.5 * (torso[:, 2] - v_up), 0.5 * (torso[:, 1] + n)]         # trunk along the wall
             return np.concatenate(r + [w * pen, 0.03 * x[6:]] + extra)
 
@@ -407,10 +460,11 @@ class Sim:
     def frame(self, x, contacts, phase, drift, pen, miss=0.0):
         """One checked waypoint: pose, loaded contacts, how well the contacts held, statics with those contacts.
         pen is measured here (body / hold / self overlap at this pose), whatever the caller passes."""
-        ham = float(np.degrees(max(self.hamstring(x))))            # sets the pose
+        lim = self.hamstring(x)                                    # sets the pose
+        ham, ham_i = float(np.degrees(max(lim))), int(np.argmax(lim))
         pen, hit = self.penetration(contacts), self.hit(contacts)
         return {"x": x.copy(), "contacts": dict(contacts), "phase": phase, "drift": drift, "pen": pen, "hit": hit,
-                "miss": miss, "ham": ham,
+                "miss": miss, "ham": ham, "ham_what": LIMIT_KO[ham_i],
                 "nll": None if self.prior is None else float(self.prior.nll(x[6:])), **self.statics(x, contacts)}
 
     def keypoint(self, name):
@@ -448,7 +502,7 @@ class Sim:
         (hold top tilted 45 deg). mu: the hold's mu combined with skin (hands) or shoe rubber (feet) by the
         geometric mean sqrt(mu_person * mu_hold), unless it was measured as a hand-hold pair; without a hold
         mu, the generic 1.2 (jug) / 0.8. ponytail: one combination rule; replace with measured pairs."""
-        info = self.hold_info.get(hold, {})
+        info = self.hold_info.get(self.base(hold), {})
         n = self.wall_R[:, 2]
         if hold in self.smears:                       # sole against the bare wall: push only, rubber-on-panel
             return n.copy(), float(np.sqrt(HUMAN["shoe_mu"] * WALL_MU))
@@ -462,6 +516,21 @@ class Sim:
             person = HUMAN["skin_mu"] if limb[1] == "H" else HUMAN["shoe_mu"]
             mu = info["mu"] if info.get("mu_is_pair") else float(np.sqrt(person * info["mu"]))
         return a / np.linalg.norm(a), mu
+
+    def cones(self, limb, hold):
+        """Every cone this contact can push / pull in, as ((axis, mu), counts toward the pull cap). A hand: its
+        cone. A foot: its push cone, plus on a hold marked `hook` a hand-like pulling cone (heel / toe hook)."""
+        out = [(self.cone(limb, hold), limb[1] == "H")]
+        if limb[1] == "F" and self.hold_info.get(self.base(hold), {}).get("hook"):
+            out.append(((self.cone(limb[0] + "H", hold)[0], self.cone(limb, hold)[1]), True))
+        return out
+
+    def pull_cap(self, limb, hold):
+        """Max pulling force of this contact, N (None = no cap): a hand by hold type, a foot only when hooking."""
+        info = self.hold_info.get(self.base(hold), {})
+        if limb[1] == "H":
+            return self.grip * GRIP_TYPE.get(info.get("type"), 1.0)
+        return self.grip * HOOK_BW / self.grip_bw if info.get("hook") else None
 
     def initial_x(self, targets):
         c = np.mean([self.target(h) for h in targets.values()], 0)
@@ -484,27 +553,32 @@ class Sim:
         limits produce the generalized force `bias` (gravity for statics; M qacc + bias for a moving body)?
         Minimises t = worst joint torque or hand pull / its limit; t <= 1 means yes."""
         nv = self.m.nv
-        cols, owner, edges, mcols = [], [], [], []
+        cols, owner, edges, mcols, pull = [], [], [], [], []
         for l, h in contacts.items():
-            axis, mu = self.cone(l, h)
             jac, jacr = np.zeros((3, nv)), np.zeros((3, nv))
             mujoco.mj_jacSite(self.m, d, jac, jacr, self.m.site(P + l).id)
-            for e in cone(axis, margin * mu):
-                cols.append(jac.T @ e)
-                owner.append(l)
-                edges.append(e)
+            for (axis, mu), is_pull in self.cones(l, h):
+                for e in cone(axis, margin * mu):
+                    cols.append(jac.T @ e)
+                    owner.append(l)
+                    edges.append(e)
+                    pull.append(is_pull)
             mcols += list(jacr.T.T)                   # contact moments about x, y, z
         k = len(cols)
         Gm = np.array(cols + mcols).T                 # generalized force per unit edge force / unit moment
-        owner, edges = np.array(owner), np.array(edges)
+        owner, edges, pull = np.array(owner), np.array(edges), np.array(pull)
         km = Gm.shape[1]
         jr = self.jr
-        L = self.dof_lim[jr]
-        A_ub = np.r_[np.c_[-Gm[jr], -L], np.c_[Gm[jr], -L]]
+        # muscles supply tau = bias - passive - contact forces; capacity depends on the joint angle and direction
+        L_up, L_dn, passive = self.joint_caps(d)
+        bias = bias.copy()
+        bias[jr] -= passive
+        A_ub = np.r_[np.c_[-Gm[jr], -L_up], np.c_[Gm[jr], -L_dn]]
         b_ub = np.r_[-bias[jr], bias[jr]]
-        for l in contacts:
-            if l[1] == "H":                           # edges are unit vectors, so their sum bounds the pull
-                A_ub = np.r_[A_ub, [np.r_[owner == l, np.zeros(km - k), -self.grip]]]
+        for l, h in contacts.items():
+            cap = self.pull_cap(l, h)
+            if cap is not None:                       # edges are unit vectors, so their sum bounds the pull
+                A_ub = np.r_[A_ub, [np.r_[(owner == l) & pull, np.zeros(km - k), -cap]]]
                 b_ub = np.r_[b_ub, 0]
         # ponytail: a point contact cannot stop the body swinging round the line through the other two
         # contacts (barn door); allow a small grip / toe moment per contact, fixed caps, not scaled by strength.
@@ -517,7 +591,7 @@ class Sim:
             return {"t": float("inf"), "worst": "균형 불가"}
         lam, t = r.x[:k], r.x[km]
         tau = bias - Gm @ r.x[:km]
-        ratio = np.abs(tau[jr]) / L
+        ratio = np.maximum(tau[jr] / L_up, -tau[jr] / L_dn)
         worst = self.m.joint(self.m.dof_jntid[jr[ratio.argmax()]]).name[len(P):]
         forces = {l: round(float(np.linalg.norm(edges[owner == l].T @ lam[owner == l]) / (self.mass * G)), 2)
                   for l in contacts}
@@ -525,9 +599,21 @@ class Sim:
 
 
 REACH_STEPS, SHIFT_STEPS = 8, 4
+BEND = 0.35        # sideways bow tried when the path over a hold falls short, m (each side)
+W_COM = 30.0       # IK weight of a chosen sideways centre-of-mass position (the default wish is 3)
 LIFT = 0.12        # the moving limb arcs this far off the wall mid-path, m
 DRIFT_MAX = 0.015  # a held contact may slide this much before the path counts as impossible, m
 MISS_MAX = 0.03    # the moving limb must end this close to its hold, m
+
+
+def endurance_s(u):
+    """How long a static effort at fraction u of maximum can be held, seconds (Rohmert's curve: 6 s at 100%,
+    ~50 s at 60%, ~2.5 min at 30%, no limit under 15%). Efforts past the maximum count as 2 s.
+    ponytail: one curve for every muscle, no recovery between moves (a boulder problem is short); a
+    critical-power model with rests if routes get long."""
+    if u <= 0.15:
+        return np.inf
+    return max(2.0, 60 * (-1.5 + 2.1 / u - 0.6 / u ** 2 + 0.1 / u ** 3))
 
 
 def borderline_why(t, joint):
@@ -542,18 +628,20 @@ def place(sim: Sim, x, stance, keep, limb, hold, orient, x_reach):
     """Most stable body placement for this move: try pelvis-to-wall distances and sideways centre-of-mass shifts,
     score each by the worse statics load of letting go (old pose, 3 contacts) and arriving (limb on the new hold,
     3 contacts). Being open / one-sided / off the support triangle costs load, so it loses here by itself.
-    ponytail: a 3 x 3 grid at the two critical moments only; a finer or continuous search if verdicts hinge on it."""
+    The centre of mass is asked for firmly (W_COM): with the default soft wish the body never got under the one
+    holding hand, and a plain three-point stance looked impossible.
+    ponytail: a 3 x 5 grid at the two critical moments only; a finer or continuous search if verdicts hinge on it."""
     n, v_up = sim.wall_axes(stance.values())
     side = np.cross(v_up, n)
     c_keep = np.mean([sim.target(h) for h in keep.values()], 0)
     best = (np.inf, 0.25, c_keep)
     for d in (sim.hip_min, sim.hip_min + 0.08, sim.hip_min + 0.16):
-        for shift in (-0.12, 0.0, 0.12):
+        for shift in (-0.24, -0.12, 0.0, 0.12, 0.24):
             com = c_keep + shift * side
-            xp = sim.ik(x, stance, com_at=com, hip_d=d, orient=orient, prior=False)[0]
+            xp = sim.ik(x, stance, com_at=com, hip_d=d, orient=orient, prior=False, w_com=W_COM)[0]
             t_go = sim.statics(xp, keep)["t"]
             xa, _, miss, _ = sim.ik(x_reach, keep, {limb: sim.target(hold)}, com_at=com, hip_d=d, orient=orient,
-                                    w_free=300.0, prior=False)
+                                    w_free=300.0, prior=False, w_com=W_COM)
             t_arrive = sim.statics(xa, keep)["t"] if miss < MISS_MAX else np.inf
             score = max(t_go, t_arrive)
             if score < best[0]:
@@ -597,8 +685,8 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     new = {**stance, limb: hold}
     # each hand / foot may sit in the hold it is on even when unloaded (a flagged foot coming back), the moving
     # one also in its target; every other hold is solid
-    sim.allow = {l: {h} for l, h in stance.items()} | {limb: {stance[limb], hold}}
-    sim.detour = set()
+    sim.allow = {l: {sim.base(h)} for l, h in stance.items()} | {limb: {sim.base(stance[limb]), sim.base(hold)}}
+    sim.detour, sim.bend = set(), 0.0
     sim.set_x(x)
     orient = {l: sim.site_R(l) for l in stance}       # how each hand / foot sits on its hold now
     p1 = sim.target(hold)
@@ -616,12 +704,17 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
             xr, _, mr, _ = sim.ik(xr, keep, {limb: p}, orient=orient, prior=False, **opt)
         return mr, xr
 
-    miss0, x_far = min((reach_try(hip_d=sim.hip_min), reach_try(hip_d=sim.hip_min + 0.1), reach_try(style=False)),
-                       key=lambda r: r[0])
+    tries = [(reach_try(hip_d=sim.hip_min), 0.0), (reach_try(hip_d=sim.hip_min + 0.1), 0.0),
+             (reach_try(style=False), 0.0)]
+    if min(t[0][0] for t in tries) >= MISS_MAX and sim.detour:   # going over a hold fell short: go round it
+        for sim.bend in (BEND, -BEND):
+            tries.append((reach_try(style=False), sim.bend))
+    (miss0, x_far), sim.bend = min(tries, key=lambda t: t[0][0])
+    went_round = len(tries) > 3
     reachable = miss0 < MISS_MAX
     # 2. Most stable placement (only worth searching when the hold is reachable).
     hip_d, com = place(sim, x, stance, keep, limb, hold, orient, x_far) if reachable else (0.25, None)
-    kw = dict(hip_d=hip_d, com_at=com)
+    kw = dict(hip_d=hip_d, com_at=com, w_com=W_COM if com is not None else 3.0)
     x_prep = sim.ik(x, stance, orient=orient, **kw)[0]
     prep = sim.shift(x, x_prep, stance, SHIFT_STEPS, "prepare", orient, **kw)
     if worst(prep)["t"] > 1:                          # the weight shift itself can't be held: let go from here
@@ -672,9 +765,10 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
         block = set()                                 # was a hold in the way anywhere on the try?
         for fr in reach:
             sim.set_x(fr["x"])
-            block |= set(sim.blockers(keep))
+            block |= set(sim.blockers(limb, keep))
         notes = [f"{'·'.join(sorted(block))}에 막힘"] if block else []
-        notes += [f"{'·'.join('홀드 ' + k for k in sorted(sim.detour))}을 넘어가는 경로"] if sim.detour else []
+        notes += [f"{'·'.join('홀드 ' + k for k in sorted(sim.detour))}을 "
+                  + ("넘는 경로·옆으로 도는 경로 모두 안 닿음" if went_round else "넘어가는 경로")] if sim.detour else []
         verdict, why = "fail", f"닿지 않음 ({', '.join([f'{100 * miss:.0f} cm 모자람', '나머지 세 점 고정'] + notes)})"
     elif drift > DRIFT_MAX or pen > 0.01:
         hit = max(frames, key=lambda f: f["pen"])["hit"]
@@ -708,7 +802,7 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
     odd = max(frames, key=lambda f: f["nll"] or 0)
     if verdict != "fail":                             # the body itself must be one a person can take
         if ham["ham"] > np.degrees(HAM_TOL):
-            verdict, why = "fail", f"무릎 편 채 다리를 너무 높이 듦 (햄스트링 한계 {ham['ham']:.0f}° 초과)"
+            verdict, why = "fail", f"{ham['ham_what']}, 한계 {ham['ham']:.0f}° 초과"
         elif (odd["nll"] or 0) > POSE_NLL_FAIL:
             verdict, why = "fail", (f"사람이 못 하는 자세 (자세 점수 {odd['nll']:.0f}, "
                                     f"실제 클라이머는 {POSE_NLL_FAIL:.0f} 이하)")
@@ -721,6 +815,7 @@ def move(sim: Sim, x, stance: dict, limb: str, hold: str, hint=None):
             "t_reach": wr["t"], "t_settle": ws["t"], "force_bw_reach": wr.get("force_bw"),
             "hip_wall_cm": round(100 * hip_d), "flush_miss_cm": None if flush_miss is None else round(100 * flush_miss, 1),
             "pose_nll": None if odd["nll"] is None else round(odd["nll"], 1), "ham_over_deg": round(ham["ham"], 1),
+            "path_over": sorted(sim.detour), "path_bend_cm": round(100 * sim.bend),
             "verdict": verdict, "why": why}
     return frames, info
 
@@ -813,6 +908,52 @@ def run_stronger(sim: Sim, x, stance, frames, limb, hold):
         m.actuator_ctrlrange[:], sim.dof_lim, sim.grip = cr, lim, grip
 
 
+RANK = {"pass": 3, "borderline": 2, "dynamic": 1, "fail": 0}
+FOOT_ADJUST = True   # when a move is dynamic or just out of reach, try moving a foot first (not in the prediction)
+FOOT_STEP = 0.7      # how far from its hold that foot may step, m
+FOOT_SHORT = 0.6     # a reach this far short or less may be fixed by a foot step, m
+FOOT_TRIES = 2       # candidate foot steps graded in full, best first
+
+
+def foot_adjust(sim: Sim, x, stance, limb, hold, hint, info, usable):
+    """The predicted move can't be done as it stands: would a climber first step one foot to another hold?
+    Candidates: either foot (not the moving limb) to any usable free hold within FOOT_STEP of where it stands
+    and below the hands. Each is scored quickly by the statics load of arriving on the new hold with that foot
+    already moved; the best FOOT_TRIES are then graded in full: the foot step as a move of its own (it must pass
+    or be borderline), then the predicted move from the new stance. Taken only if the verdict gets better.
+    Returns (frames of both moves, the predicted move's verdict info, foot, its hold) or None.
+    ponytail: one foot step, one-step lookahead; the quick score looks only at the arrival pose."""
+    up, p1 = sim.wall_R[:, 1], sim.target(hold)
+    top = min((sim.target(stance[l]) - sim.wall_pos) @ up for l in ("LH", "RH")) - 0.1
+    taken = {sim.base(s) for s in stance.values()} | {sim.base(hold)}
+    cands = []
+    for f in (l for l in ("LF", "RF") if l != limb):
+        here = sim.target(stance[f])
+        keep = {l: h for l, h in stance.items() if l not in (limb, f)}
+        for k in usable(f):
+            c = sim.target(k)
+            if k in taken or np.linalg.norm(c - here) > FOOT_STEP or (c - sim.wall_pos) @ up > top:
+                continue
+            support = {**keep, f: k}
+            sim.allow = {l: {sim.base(h)} for l, h in support.items()}
+            sim.allow[limb] = {sim.base(stance[limb]), sim.base(hold)}
+            xa, _, miss, _ = sim.ik(x, support, {limb: p1}, w_free=300.0, prior=False)
+            if miss < MISS_MAX:
+                cands.append((sim.statics(xa, support)["t"], f, k))
+    # (a candidate that only makes the hold reachable, load unknown, still counts: reachable beats out of reach)
+    for _, f, k in sorted(cands)[:FOOT_TRIES]:
+        step, step_info = move(sim, x, stance, f, k)
+        if RANK[step_info["verdict"]] < RANK["borderline"]:
+            continue
+        frames, new = move(sim, step[-1]["x"], {**stance, f: k}, limb, hold, hint)
+        if RANK[new["verdict"]] > RANK[info["verdict"]]:
+            new["extra_foot"] = {"limb": f, "hold": k, "verdict": step_info["verdict"]}
+            new["before_adjust"] = {"verdict": info["verdict"], "why": info["why"]}
+            new["why"] = (f"{FOOT_KO[f]}을 홀드 {k}로 먼저 옮김 (예측에 없는 발 이동) · " + new["why"]).rstrip(" ·")
+            return step + frames, new, f, k
+    return None
+
+
 def check_dynamics(sim: Sim, x, stance, frames, limb, hold, static_verdict):
     """Run the move in MuJoCo at each reach speed until one works. Slowest works -> pass, a faster one -> dynamic,
     none -> fail with the slowest attempt's reason. The GIF shows the successful (or slowest) simulation."""
@@ -844,8 +985,14 @@ def check_dynamics(sim: Sim, x, stance, frames, limb, hold, static_verdict):
 def grade(sim: Sim, pred: dict, dyn: bool = False):
     """Returns result rows and the film: (frame, row) for every checked waypoint, in order."""
     stance, problem, fixes = {}, pred.get("problem"), []
+    # "feet": "any" = feet may use any hold (only the hands are bound to the problem's holds)
+    prob = lambda l: None if l[1] == "F" and pred.get("feet") == "any" else problem
+
+    def usable(l):                                    # holds this limb may use (same filter as snap)
+        return [k for k in sim.holds if not sim.hold_info.get(k, {}).get("noise")
+                and (prob(l) is None or prob(l) in sim.hold_info.get(k, {}).get("problems", [prob(l)]))]
     for l in LIMBS:
-        h, dist, corrected = sim.snap(sim.from_wall(pred["start"][l]), problem)
+        h, dist, corrected = sim.snap(sim.from_wall(pred["start"][l]), prob(l))
         if h is None:
             raise SystemExit(f"start {l}: in the air, nearest hold {100 * dist:.0f} cm away")
         if corrected:
@@ -860,9 +1007,12 @@ def grade(sim: Sim, pred: dict, dyn: bool = False):
              "verdict": "fail" if drift >= DRIFT_MAX or pen >= 0.01 or f0["t"] > LOAD_BAND
                         else "borderline" if f0["t"] > 1 else "pass"}]
     film = [(f0, None)]
+    # Fatigue: each checked frame of a move is held for move_s / frames seconds at its load t (the worst muscle's
+    # share of its maximum, at best); time / endurance adds up over the route, and past 1 the climber is spent.
+    fatigue = 0.0
     for i, mv in enumerate(pred["moves"], 1):
         limb = mv["limb"]
-        h, dist, corrected = sim.snap(sim.from_wall(mv["to"]), problem)
+        h, dist, corrected = sim.snap(sim.from_wall(mv["to"]), prob(limb))
         row = {"move": i, "limb": limb, "hold": h, "snap_cm": round(100 * dist, 1), "corrected": corrected,
                "prob": mv.get("prob")}
         if h is None:
@@ -870,10 +1020,27 @@ def grade(sim: Sim, pred: dict, dyn: bool = False):
                          "why": f"허공 좌표 (가장 가까운 홀드 {100 * dist:.0f} cm, 말이 안 되는 값)"})
             film.append((sim.frame(x, stance, "air", 0.0, 0.0), rows[-1]))    # shown (a still), nothing moves
             continue
+        hold = h                                      # the contact name: the hold, or a spot beside its occupant
+        shared = [l for l, s in stance.items() if l != limb and sim.base(s) == h]
+        if shared:
+            hold, short = sim.share(h, limb)
+            row["match"] = shared
+            if hold is None:
+                rows.append({**row, "verdict": "fail",
+                             "why": f"홀드 {h}에 {'·'.join(shared)}이(가) 있어 자리가 없음 "
+                                    f"(홀드 폭 {100 * short[0]:.0f} cm, 필요 {100 * short[1]:.0f} cm)"})
+                film.append((sim.frame(x, stance, "air", 0.0, 0.0), rows[-1]))
+                continue
         hint = {k: sim.from_wall(v) for k, v in (mv.get("pose") or {}).items() if k in KEYMAP}
-        check = pose_check(sim, x, {**stance, limb: h}, hint) if hint else None
+        check = pose_check(sim, x, {**stance, limb: hold}, hint) if hint else None
         # an impossible predicted pose is not followed (the sim picks its own); the move itself is still graded
-        frames, info = move(sim, x, stance, limb, h, hint if check and check["ok"] else None)
+        frames, info = move(sim, x, stance, limb, hold, hint if check and check["ok"] else None)
+        short = info["verdict"] == "fail" and 100 * MISS_MAX <= info["reach_miss_cm"] <= 100 * FOOT_SHORT
+        if FOOT_ADJUST and not dyn and (info["verdict"] == "dynamic" or short):
+            alt = foot_adjust(sim, x, stance, limb, hold, hint if check and check["ok"] else None, info, usable)
+            if alt:
+                frames, info, foot, foot_hold = alt
+                stance = {**stance, foot: foot_hold}  # the foot really moved
         if check:
             info["pose_check"] = check
             if not check["ok"]:
@@ -886,18 +1053,43 @@ def grade(sim: Sim, pred: dict, dyn: bool = False):
                     f["hint"] = hint
         shown = frames
         if dyn and info["verdict"] != "fail":         # the static path holds up: now do it with real dynamics
-            dyn_info = check_dynamics(sim, x, stance, frames, limb, h, info["verdict"])
+            dyn_info = check_dynamics(sim, x, stance, frames, limb, hold, info["verdict"])
             shown = dyn_info.pop("dyn_frames")
             info = {**info, **dyn_info}
+        if info["verdict"] != "fail" and HUMAN["move_s"] > 0:
+            dt = HUMAN["move_s"] / len(frames)
+            # load capped at 100%: past it is the borderline band's business (limit-value error), and a dynamic
+            # move (t = inf) counts as all-out
+            spent = sum(dt / endurance_s(min(f["t"], 1.0)) for f in frames)
+            if fatigue + spent > 1:
+                info["verdict"] = "fail"
+                info["why"] = (f"누적 피로로 못 버팀 (피로 {fatigue + spent:.2f} > 1, 이 동작 {spent:.2f}) · "
+                               + info.get("why", "")).rstrip(" ·")
+            else:
+                fatigue += spent
+            info["fatigue"] = round(fatigue, 2)
+            info["fatigue_move"] = round(spent, 2)
         if corrected:
             info["why"] = f"좌표 보정됨 ({100 * dist:.0f} cm 옮김) · " + info.get("why", "")
         rows.append({**row, **info})
         film += [(f, rows[-1]) for f in shown]
         if info["verdict"] != "fail":                 # a failed move does not change the stance
             # ponytail: the next move restarts from the static settle pose at rest, not the simulated end state.
-            x, stance = frames[-1]["x"], {**stance, limb: h}
+            x, stance = frames[-1]["x"], {**stance, limb: hold}
         else:
             film.append(({**sim.frame(x, stance, "back", 0.0, 0.0)}, rows[-1]))  # back to the stance
+    if pred.get("top") is not None:                   # finish: both hands on the top hold, held
+        th, dist, _ = sim.snap(sim.from_wall(pred["top"]), problem)
+        hands = {l: sim.base(stance[l]) for l in ("LH", "RH")}
+        if th is None:
+            ok, why = False, f"탑 좌표가 허공 (가장 가까운 홀드 {100 * dist:.0f} cm)"
+        else:
+            ok = all(v == th for v in hands.values())
+            why = "완등: 탑 홀드에 두 손" if ok else \
+                f"완등 아님: 탑 홀드 {th}에 두 손이 모이지 않음 (왼손 {hands['LH']}, 오른손 {hands['RH']})"
+        rows.append({"move": len(rows), "limb": "-", "hold": th, "finish": True,
+                     "verdict": "pass" if ok else "fail", "why": why})
+        film.append((sim.frame(x, stance, "air", 0.0, 0.0), rows[-1]))
     return rows, film
 
 
@@ -932,7 +1124,7 @@ def render(sim: Sim, film, out: Path):
             sim.set_x(f["x"])
         mujoco.mj_forward(m, sim.d)
         m.geom_rgba[:] = base_rgba
-        for hname in contacts.values():
+        for hname in map(sim.base, contacts.values()):
             if hname in sim.holds:
                 m.geom_rgba[sim.holds[hname]] = [0.2, 0.5, 1, 1]
         if row and row.get("hold"):
@@ -996,8 +1188,8 @@ def apply_human(values: dict):
 
 
 def load_holds(path: Path) -> dict:
-    """Hold data in the sim's own format: {"hold_001": {mu, mu_is_pair, load_dir, problems, noise}} (wall frame;
-    load_dir a unit vector). The wall teammate's format gets converted to this by a small adapter."""
+    """Hold data in the sim's own format: {"hold_001": {mu, mu_is_pair, load_dir, problems, noise, type, hook}}
+    (wall frame; load_dir a unit vector; type scales the hand pull cap, hook lets a foot pull). The wall teammate's format gets converted to this by a small adapter."""
     raw = json.loads(path.read_text(encoding="utf-8"))
     return {k.removeprefix("hold_"): v for k, v in raw.items()}
 
