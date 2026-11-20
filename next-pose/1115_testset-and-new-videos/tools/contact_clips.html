@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>접촉 장면 모음</title>
+<style>
+:root{--bg:#15171c;--panel:#1e2128;--line:#2d313b;--text:#e8e9ec;--sub:#9aa0ab;--acc:#ff7a45;--chip:#2a2f39}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Malgun Gothic",sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0 10px 0 0}
+.tab{background:var(--chip);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+.tab small{opacity:.75;margin-left:4px}
+main{flex:1;display:flex;min-height:0}
+#list{width:420px;max-width:45vw;overflow:auto;border-right:1px solid var(--line)}
+.vid{padding:9px 14px;border-bottom:1px solid var(--line)}
+.vid.on{background:#252a33}
+.name{font-weight:600;word-break:break-all}
+.meta{color:var(--sub);font-size:12px;margin:2px 0 6px}
+.chip{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 8px;margin:0 4px 4px 0;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip:hover,.chip.on{border-color:var(--acc);color:var(--acc)}
+.chip i{font-style:normal;color:var(--sub);margin-left:4px;font-size:12px}
+#view{flex:1;display:flex;flex-direction:column;min-width:0;padding:12px;gap:8px}
+#vwrap{flex:1;min-height:0;background:#000;border-radius:8px;display:flex;align-items:center;justify-content:center}
+video{max-width:100%;max-height:100%}
+#info{font-variant-numeric:tabular-nums;color:var(--sub)}
+#info b{color:var(--text)}
+#empty{color:var(--sub)}
+label{color:var(--sub);user-select:none}
+@media (max-width:700px){main{flex-direction:column}#list{width:auto;max-width:none;height:45vh;border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>동작 시퀀스 접촉 장면</h1>
+  <button class="tab" data-c="hand_wall">손이 벽 짚음<small></small></button>
+  <button class="tab" data-c="foot_wall">발이 벽 짚음<small></small></button>
+  <button class="tab" data-c="foot_air">발이 허공<small></small></button>
+  <label><input type="checkbox" id="loop" checked> 구간 반복</label>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="view">
+    <div id="vwrap"><div id="empty">왼쪽에서 시간을 누르면 그 장면부터 재생돼요</div><video id="v" controls muted playsinline hidden></video></div>
+    <div id="info"></div>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s), V=$('#v');
+const fmt=t=>`${Math.floor(t/60)}분 ${(t%60).toFixed(1).padStart(4,'0')}초`;
+let D={}, cat='hand_wall', cur=null;
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>{ b.classList.toggle('on', b.dataset.c===cat); b.querySelector('small').textContent=`${(D[b.dataset.c]||[]).length}개 영상`; });
+  $('#list').innerHTML=(D[cat]||[]).map((v,i)=>`<div class="vid" data-i="${i}"><div class="name">${v.file_name}</div><div class="meta">${v.worker} · 구간 ${v.spans.length}개</div>${
+    v.spans.map((s,j)=>`<span class="chip" data-i="${i}" data-j="${j}">${s.e>s.s?`${fmt(s.s)} ~ ${fmt(s.e)}`:`${fmt(s.s)} (마지막 장면)`}<i>${s.limbs.join('·')}</i></span>`).join('')}</div>`).join('');
+}
+function play(i,j){
+  const v=D[cat][i], s=v.spans[j]; cur={v,s};
+  document.querySelectorAll('.chip.on,.vid.on').forEach(e=>e.classList.remove('on'));
+  document.querySelector(`.chip[data-i="${i}"][data-j="${j}"]`).classList.add('on');
+  document.querySelector(`.vid[data-i="${i}"]`).classList.add('on');
+  $('#empty').hidden=true; V.hidden=false;
+  const src='/drive?id='+v.drive_id;
+  const go=()=>{ V.currentTime=Math.max(0,s.s-0.5); V.play().catch(()=>{}); };
+  if(V.dataset.src!==src){ V.dataset.src=src; V.src=src; $('#info').textContent='영상 받는 중… (처음 여는 영상은 몇 초 걸려요)'; V.addEventListener('loadedmetadata',go,{once:true}); }
+  else go();
+}
+V.addEventListener('timeupdate',()=>{
+  if(!cur) return;
+  const {v,s}=cur;
+  if($('#loop').checked && V.currentTime>s.e+0.8) V.currentTime=Math.max(0,s.s-0.5);
+  $('#info').innerHTML=`<b>${v.file_name}</b> · 지금 <b>${fmt(V.currentTime)}</b> · 장면 ${fmt(s.s)} ~ ${fmt(s.e)} (${s.limbs.join('·')})`;
+});
+V.addEventListener('error',()=>{ $('#info').textContent='영상을 못 열었어요 — 검수툴 서버(localhost)로 열었는지 확인하세요'; });
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ cat=b.dataset.c; render(); });
+$('#list').onclick=e=>{ const c=e.target.closest('.chip'); if(c) play(+c.dataset.i,+c.dataset.j); };
+fetch('out/contact_clips.json').then(r=>r.json()).then(d=>{ D=d; render(); });
+</script>
+</body>
+</html>

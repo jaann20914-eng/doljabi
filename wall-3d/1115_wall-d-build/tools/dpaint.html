@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>d벽 홀드 칠하기</title>
+<!-- d벽 전체를 띄워 놓고 사용자가 홀드마다 다른 색으로 칠해 나눈다 (11/17 사용자: 자동 나누기가 틀려서 '벽에 대고 전처럼 그려서 홀드 분리').
+     조각 칠하기(paint.html)와 같은 조작. 0 = 벽, 1~ = 홀드 하나씩 ([+ 새 홀드] 로 번호를 늘림).
+     자료: /tripo/dwall/d.bin·json (dpaint_export.py), 저장: POST /api/save_paint?piece=990010 → tripo/paint/paint_990010.json (꼭짓점마다 번호) -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1d21; color: #e8e8ea; font: 14px/1.4 "Malgun Gothic", sans-serif; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; background: #26272d; border-bottom: 1px solid #3a3b42; }
+  #bar b { font-size: 15px; }
+  button { padding: 5px 11px; border: 1px solid #55565e; border-radius: 7px; background: #3a3b43; color: #e8e8ea; cursor: pointer; font: inherit; }
+  button.on { background: #2f6fed; border-color: #2f6fed; }
+  button.go { background: #1f8f4e; border-color: #1f8f4e; font-weight: 700; }
+  #cur { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 7px; background: #33343b; font-weight: 700; }
+  #cur i { width: 18px; height: 18px; border-radius: 4px; display: inline-block; border: 1px solid #fff8; }
+  #list { position: fixed; right: 10px; top: 96px; bottom: 10px; z-index: 5; width: 170px; overflow-y: auto; background: rgba(38,39,45,.92); border-radius: 8px; padding: 6px; font-size: 13px; }
+  #list div { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+  #list div.on { border-color: #fff; background: #3a3b43; }
+  #list i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
+  #list small { color: #9a9ba3; margin-left: auto; }
+  #help { position: fixed; left: 12px; bottom: 10px; z-index: 5; pointer-events: none; padding: 8px 12px; background: rgba(38,39,45,.9); border-radius: 8px; color: #c9cad1; font-size: 13px; max-width: min(620px, 70vw); }
+  #st { position: fixed; left: 12px; top: 96px; z-index: 5; padding: 6px 10px; background: rgba(38,39,45,.9); border-radius: 8px; font-size: 13px; white-space: pre-wrap; max-width: 420px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js"}}</script>
+</head>
+<body>
+<div id="bar">
+  <b>d벽 홀드 칠하기</b>
+  <span id="cur"><i></i><span></span></span>
+  <button id="newh" class="go">+ 새 홀드 (N)</button>
+  <button id="newv">+ 새 볼륨 (U)</button><button id="tog" title="지금 고른 번호를 볼륨 ↔ 홀드로 바꿈">볼륨↔홀드 (T)</button>
+  <button id="eraser">지우개 = 벽 (E)</button>
+  <button id="tBrush" class="on">붓 (B)</button><button id="tFill">통째로 채우기 (F)</button><button id="tPick">색 집기 (I)</button><button id="tRot">돌리기 (R)</button>
+  <label>붓 크기 <input id="rad" type="range" min="0.3" max="10" step="0.1" value="2" style="vertical-align:middle;width:110px"> <span id="radv">2.0</span>cm</label>
+  <button id="undo">되돌리기 (Ctrl+Z)</button>
+  <button id="photo" class="on">사진 색 (V)</button>
+  <button id="front">정면으로</button>
+</div>
+<div id="list"></div>
+<div id="help">
+  <b>칠하는 법</b> — [+ 새 홀드] 를 누르고 그 홀드 위를 왼쪽 버튼으로 문지르면 그 홀드가 됩니다. 홀드 하나 = 색 하나. 볼륨은 [+ 새 볼륨] 으로 (이미 칠한 번호는 [볼륨↔홀드] 로 바꿈).<br>
+  지우개(E) = 벽으로 되돌림 · 색 집기(I) = 누른 곳의 홀드를 지금 색으로 · 통째로 채우기(F) = 이어진 같은 색 덩이를 한 번에 바꿈 · 오른쪽 목록에서 홀드 고르기<br>
+  오른쪽 버튼 끌기 = 돌리기 · 휠 = 확대 · 가운데 버튼 끌기 = 옮기기 · [ ] = 붓 크기 · 칠할 때마다 자동 저장
+</div>
+<div id="st">불러오는 중… (약 28MB)</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { computeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
+const $ = (s) => document.querySelector(s), st = (t) => { $("#st").textContent = t; };
+const SAVE_ID = 990010, nc = "?t=" + Date.now();
+const J = await (await fetch("/tripo/dwall/d.json" + nc)).json(), buf = await (await fetch("/tripo/dwall/d.bin" + nc)).arrayBuffer();
+const nv = J.nv, nf = J.nf, P = new Float32Array(buf, 0, nv * 3), F = new Uint32Array(buf, nv * 12, nf * 3), RGB = new Uint8Array(buf, nv * 12 + nf * 12, nv * 3);
+const lab = new Uint8Array(nv);
+const hue = (k) => { const c = new THREE.Color().setHSL(((k * 0.618034) % 1), 0.85, 0.55); return [c.r * 255, c.g * 255, c.b * 255]; };
+const colOf = (k) => k === 0 ? [150, 150, 155] : hue(k);
+let maxId = 0; const VOL = new Set();      /* 볼륨으로 지정한 번호 (11/17 사용자: '볼륨 홀드도 추가로') */
+try { const r = await fetch("/tripo/paint/paint_" + SAVE_ID + ".json" + nc); if (r.ok) { const sv = await r.json(); if (sv.labels && sv.labels.length === nv) { for (let i = 0; i < nv; i++) lab[i] = sv.labels.charCodeAt(i) - 48; maxId = Math.max(sv.max_id || 0, ...[]); for (const v of sv.volumes || []) VOL.add(v); for (let i = 0; i < nv; i++) if (lab[i] > maxId) maxId = lab[i]; st("저장해 둔 칠을 불러왔습니다 (" + (sv.saved_at || "") + ")"); } } } catch (e) {}
+/* ---- 장면 */
+const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); document.body.appendChild(ren.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c1d21);
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 20000), ctl = new OrbitControls(cam, ren.domElement); ctl.enableDamping = false; ctl.zoomSpeed = 1.4;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555560, 1.1)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); scene.add(sun); scene.add(sun.target);
+const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(P, 3)); geo.setIndex(new THREE.BufferAttribute(F, 1)); geo.computeVertexNormals();
+const col = new Float32Array(nv * 3), cattr = new THREE.BufferAttribute(col, 3); geo.setAttribute("color", cattr); geo.computeBoundsTree();
+let photo = true;
+const setC = (i) => { const k = lab[i]; let r, g, b;
+  if (photo) { r = RGB[3 * i]; g = RGB[3 * i + 1]; b = RGB[3 * i + 2]; if (k) { const c = colOf(k); r = r * 0.35 + c[0] * 0.65; g = g * 0.35 + c[1] * 0.65; b = b * 0.35 + c[2] * 0.65; } }
+  else { const c = colOf(k); r = c[0]; g = c[1]; b = c[2]; }
+  col[3 * i] = (r / 255) ** 2.2; col[3 * i + 1] = (g / 255) ** 2.2; col[3 * i + 2] = (b / 255) ** 2.2; };
+const recolor = () => { for (let i = 0; i < nv; i++) setC(i); cattr.needsUpdate = true; }; recolor();
+const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide })); scene.add(mesh);
+geo.computeBoundingBox(); const ctr = geo.boundingBox.getCenter(new THREE.Vector3()), bsz = geo.boundingBox.getSize(new THREE.Vector3());
+function front() { const asp = isFinite(cam.aspect) && cam.aspect > 0 ? cam.aspect : 1.6, d = Math.max(bsz.y, bsz.x / asp) * 0.5 / Math.tan(cam.fov * Math.PI / 360) * 1.05; cam.up.set(0, 1, 0); ctl.target.copy(ctr); cam.position.set(ctr.x, ctr.y, ctr.z + d); ctl.update(); }
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.9 })); ring.renderOrder = 9; ring.visible = false; scene.add(ring);
+const fit = () => { if (!innerWidth || !innerHeight) return; ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if (!isFinite(cam.position.x)) front(); }; addEventListener("resize", fit); fit(); front();
+/* ---- 이웃 꼭짓점 (붓이 겉면을 따라서만 번지게) */
+const deg = new Int32Array(nv + 1); for (let i = 0; i < nf * 3; i++) deg[F[i] + 1] += 2; for (let i = 0; i < nv; i++) deg[i + 1] += deg[i];
+const adj = new Int32Array(nf * 6), fillp = deg.slice(0, nv); for (let f = 0; f < nf; f++) { const a = F[3 * f], b = F[3 * f + 1], c = F[3 * f + 2]; adj[fillp[a]++] = b; adj[fillp[a]++] = c; adj[fillp[b]++] = a; adj[fillp[b]++] = c; adj[fillp[c]++] = a; adj[fillp[c]++] = b; }
+/* ---- 칠하기 */
+let cur = 0, tool = "brush", rad = 2, stroke = null, lastXY = null, saveT = null, dirty = false; const undo = [], seen = new Int32Array(nv), old = new Int16Array(nv).fill(-1); let stamp = 0;
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true; const m2 = new THREE.Vector2();
+const hitAt = (x, y) => { const r = ren.domElement.getBoundingClientRect(); m2.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(m2, cam); return ray.intersectObject(mesh, false)[0] || null; };
+const put = (i) => { if (lab[i] === cur) return; if (old[i] < 0) { old[i] = lab[i]; stroke.push(i); } lab[i] = cur; setC(i); };
+function spread(h, same) {
+  stamp++; const q = [h.face.a, h.face.b, h.face.c], px = h.point.x, py = h.point.y, pz = h.point.z, r2 = rad * rad; for (const v of q) seen[v] = stamp;
+  while (q.length) { const v = q.pop(); if (same < 0) { const dx = P[3 * v] - px, dy = P[3 * v + 1] - py, dz = P[3 * v + 2] - pz; if (dx * dx + dy * dy + dz * dz > r2) continue; } else if (lab[v] !== same && old[v] !== same) continue;
+    put(v); for (let k = deg[v]; k < deg[v + 1]; k++) { const u = adj[k]; if (seen[u] !== stamp) { seen[u] = stamp; q.push(u); } } }
+  cattr.needsUpdate = true;
+}
+function paintTo(x, y) {
+  const n = lastXY ? Math.min(40, Math.ceil(Math.hypot(x - lastXY[0], y - lastXY[1]) / 5)) : 1;
+  for (let s = 1; s <= n; s++) { const h = hitAt(lastXY ? lastXY[0] + (x - lastXY[0]) * s / n : x, lastXY ? lastXY[1] + (y - lastXY[1]) * s / n : y); if (h) spread(h, -1); }
+  lastXY = [x, y];
+}
+function endStroke() { if (!stroke) return; if (stroke.length) { undo.push({ idx: Int32Array.from(stroke), old: Uint8Array.from(stroke, (i) => old[i]) }); if (undo.length > 80) undo.shift(); for (const i of stroke) old[i] = -1; dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 700); drawList(); } stroke = null; lastXY = null; }
+function doUndo() { const u = undo.pop(); if (!u) return; for (let k = 0; k < u.idx.length; k++) { lab[u.idx[k]] = u.old[k]; setC(u.idx[k]); } cattr.needsUpdate = true; dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 700); drawList(); }
+async function save() {
+  let s = ""; for (let i = 0; i < nv; i += 8192) s += String.fromCharCode.apply(null, Array.from(lab.subarray(i, Math.min(nv, i + 8192)), (x) => x + 48));
+  try { const r = await fetch("/api/save_paint?piece=" + SAVE_ID, { method: "POST", body: JSON.stringify({ piece: SAVE_ID, wall: "d", nv, max_id: maxId, volumes: [...VOL], labels: s, source: J.source }) }); if (!r.ok) throw new Error(r.status); dirty = false; st("저장됨 " + new Date().toLocaleTimeString() + " · 홀드 " + countHolds() + "개"); return true; } catch (e) { st("저장 실패: " + e.message + "\n(서버가 꺼져 있을 수 있음)"); return false; }
+}
+const cv = ren.domElement; cv.addEventListener("contextmenu", (e) => e.preventDefault());
+cv.addEventListener("pointerdown", (e) => { if (e.button !== 0 || tool === "rot") return; const h = hitAt(e.clientX, e.clientY); if (!h) return;
+  if (tool === "pick") { const k = lab[h.face.a] || lab[h.face.b] || lab[h.face.c]; pick(k); setTool("brush"); return; }
+  stroke = []; cv.setPointerCapture(e.pointerId);
+  if (tool === "fill") { const a = h.face.a, b = h.face.b, c = h.face.c, s0 = lab[a] === lab[b] || lab[a] === lab[c] ? lab[a] : lab[b]; if (s0 === 0 && cur !== 0) { st("벽(회색) 덩이는 통째로 채울 수 없어요 — 벽 전체가 칠해져요. 붓으로 칠하세요."); stroke = null; return; } if (s0 !== cur) spread(h, s0); endStroke(); } else { lastXY = null; paintTo(e.clientX, e.clientY); } });
+cv.addEventListener("pointermove", (e) => { if (stroke && tool === "brush") paintTo(e.clientX, e.clientY); const h = tool === "brush" ? hitAt(e.clientX, e.clientY) : null; ring.visible = !!h; if (h) { ring.position.copy(h.point); ring.scale.setScalar(rad); ring.lookAt(h.point.clone().add(h.face.normal)); } });
+addEventListener("pointerup", endStroke);
+/* ---- 홀드 목록 */
+function countHolds() { const c = new Int32Array(256); for (let i = 0; i < nv; i++) c[lab[i]]++; let n = 0; for (let k = 1; k < 256; k++) if (c[k]) n++; return n; }
+function drawList() {
+  const c = new Int32Array(256); for (let i = 0; i < nv; i++) c[lab[i]]++;
+  const ids = []; for (let k = 1; k <= Math.max(maxId, cur); k++) if (c[k] || k === cur) ids.push(k);
+  $("#list").innerHTML = '<div data-k="0" class="' + (cur === 0 ? "on" : "") + '"><i style="background:rgb(150,150,155)"></i>벽 (지우개)</div>' + ids.map((k) => { const q = colOf(k); return '<div data-k="' + k + '" class="' + (k === cur ? "on" : "") + '"><i style="background:rgb(' + q.map(Math.round).join(",") + ')"></i>' + (VOL.has(k) ? "<b>볼륨</b> " : "홀드 ") + k + '<small>' + (c[k] ? c[k] + "점" : "빈") + "</small></div>"; }).join("");
+  for (const d of $("#list").children) d.onclick = () => pick(parseInt(d.dataset.k));
+}
+function pick(k) { cur = k; const q = colOf(k); $("#cur i").style.background = "rgb(" + q.map(Math.round).join(",") + ")"; $("#cur span").textContent = k ? (VOL.has(k) ? "볼륨 " : "홀드 ") + k : "벽 (지우개)"; ring.material.color.setRGB(q[0] / 255, q[1] / 255, q[2] / 255); $("#eraser").classList.toggle("on", k === 0); if (tool === "rot" || tool === "pick") setTool("brush"); drawList(); }
+function setTool(t) { tool = t; for (const [id, tt] of [["#tBrush", "brush"], ["#tFill", "fill"], ["#tRot", "rot"], ["#tPick", "pick"]]) $(id).classList.toggle("on", t === tt); ctl.mouseButtons = { LEFT: t === "rot" ? THREE.MOUSE.ROTATE : null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }; ring.visible = false; cv.style.cursor = t === "rot" ? "grab" : "crosshair"; }
+function setRad(v) { rad = Math.max(0.3, Math.min(10, v)); $("#rad").value = rad; $("#radv").textContent = rad.toFixed(1); }
+function newHold() { maxId = Math.min(255, maxId + 1); pick(maxId); setTool("brush"); }
+function newVol() { maxId = Math.min(255, maxId + 1); VOL.add(maxId); pick(maxId); setTool("brush"); dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 700); }
+function togVol() { if (!cur) return; if (VOL.has(cur)) VOL.delete(cur); else VOL.add(cur); pick(cur); dirty = true; clearTimeout(saveT); saveT = setTimeout(save, 700); st((VOL.has(cur) ? "볼륨 " : "홀드 ") + cur + " 로 바꿈"); }
+$("#newh").onclick = newHold; $("#newv").onclick = newVol; $("#tog").onclick = togVol; $("#eraser").onclick = () => pick(0);
+$("#tBrush").onclick = () => setTool("brush"); $("#tFill").onclick = () => setTool("fill"); $("#tRot").onclick = () => setTool("rot"); $("#tPick").onclick = () => setTool("pick"); $("#rad").oninput = (e) => setRad(parseFloat(e.target.value)); $("#undo").onclick = doUndo; $("#front").onclick = front;
+$("#photo").onclick = () => { photo = !photo; $("#photo").classList.toggle("on", photo); recolor(); };
+addEventListener("keydown", (e) => { if (e.ctrlKey && e.code === "KeyZ") { e.preventDefault(); doUndo(); return; } if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === "KeyN") newHold(); else if (e.code === "KeyU") newVol(); else if (e.code === "KeyT") togVol(); else if (e.code === "KeyE") pick(0); else if (e.code === "KeyB") setTool("brush"); else if (e.code === "KeyF") setTool("fill"); else if (e.code === "KeyI") setTool("pick"); else if (e.code === "KeyR") setTool("rot"); else if (e.code === "KeyV") $("#photo").click(); else if (e.code === "BracketLeft") setRad(rad / 1.25); else if (e.code === "BracketRight") setRad(rad * 1.25); });
+setTool("brush"); pick(maxId ? maxId : 0); if (!maxId) newHold();
+addEventListener("beforeunload", (e) => { if (dirty) { save(); e.preventDefault(); } });
+if ($("#st").textContent.startsWith("불러오는")) st("준비됨. [+ 새 홀드] 를 누르고 홀드 위를 문지르세요.");
+window.__p = { lab, cam, ctl, hitAt, spread, save, pick: (k) => pick(k), setTool, front };
+(function loop() { requestAnimationFrame(loop); ctl.update(); sun.position.copy(cam.position); sun.target.position.copy(ctl.target); ren.render(scene, cam); })();
+</script>
+</body>
+</html>
