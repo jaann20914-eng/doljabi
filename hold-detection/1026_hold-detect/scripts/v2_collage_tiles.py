@@ -21,8 +21,8 @@ import cv2
 import numpy as np
 import torch
 
-ROOT = "C:/ssafy/ai/datasets/orackgarock_v2"
-OUT = "C:/ssafy/ai/datasets/_cache/v2_tiles"
+ROOT = "C:/work/ai/datasets/orackgarock_v2"
+OUT = "C:/work/ai/datasets/_cache/v2_tiles"
 TILE_SAME = 2.0
 TILES = (("q0", 0, 0), ("q1", 320, 0), ("q2", 0, 320), ("q3", 320, 320))
 

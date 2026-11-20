@@ -22,12 +22,12 @@ import sys
 import cv2
 import numpy as np
 
-DATASETS = "C:/ssafy/ai/datasets"
+DATASETS = "C:/work/ai/datasets"
 FOLDER = {"orackgarock_v2": "v2", "orackgarock": "orack", "climbing-ai-dataset": "cai",
           "climbing-segmentation": "cseg", "test-1": "test1"}
-SCENE = "C:/ssafy/ai/datasets/_cache/scene/scene_links.csv"
-PAIRS = "C:/ssafy/ai/datasets/_cache/dedup_type/pairs.csv"
-OUT = "C:/ssafy/ai/datasets/_cache/scene/same_photos.csv"
+SCENE = "C:/work/ai/datasets/_cache/scene/scene_links.csv"
+PAIRS = "C:/work/ai/datasets/_cache/dedup_type/pairs.csv"
+OUT = "C:/work/ai/datasets/_cache/scene/same_photos.csv"
 MIN_INLIERS, MAX_PERSP, MAX_DIFF, MIN_OVERLAP = 50, 2e-4, 20.0, 0.5
 
 

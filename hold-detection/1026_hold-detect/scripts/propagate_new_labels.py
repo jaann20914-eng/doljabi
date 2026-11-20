@@ -21,8 +21,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_crop import FIELD_SRC, longpath, read_image  # noqa: E402
 
-FINAL = "C:/Users/SSAFY/Downloads/07_팀원간공유자료/01_1026암장홀드라벨링지원정리/검증셋3장_라벨링/field_1026_dev3_테이프자동.json"
-OUT = "C:/ssafy/ai/datasets/_cache/field_detect"
+FINAL = "C:/Users/user/Downloads/07_팀원간공유자료/01_1026암장홀드라벨링지원정리/검증셋3장_라벨링/field_1026_dev3_테이프자동.json"
+OUT = "C:/work/ai/datasets/_cache/field_detect"
 GROUPS = {"1": "20261026_201701.jpg", "5": "20261026_201622.jpg", "7": "20261026_211437(0).jpg"}
 K = 10
 NCC_MIN = 0.5

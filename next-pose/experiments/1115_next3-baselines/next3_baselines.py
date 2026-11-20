@@ -1,4 +1,4 @@
-"""Baselines under the next-3-stances rule: nearest hold, kNN (with a bank-size curve), DeepSets, no-hold, transformer (11/15, S15P31A203-470).
+"""Baselines under the next-3-stances rule: nearest hold, kNN (with a bank-size curve), DeepSets, no-hold, transformer (11/15, DOL-470).
 
 The user's yardstick since 11/13 is lookahead.py's: a row is right at k when one of the first k candidates is the move
 the climber made next, the one after it, or the one after that, by the contact rule. Until now only the transformer was

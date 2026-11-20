@@ -1,6 +1,6 @@
 # 운영 기본
 
-[인프라 세팅 가이드](https://app.notion.com/p/3fc239a7dca780ee9c9ef223a2993d5e)의 8단계 중 서버 전에 준비할 수 있는 PostgreSQL 백업·복구와 Docker 디스크·로그 관리 도구예요.
+인프라 세팅 가이드 (팀 노션)의 8단계 중 서버 전에 준비할 수 있는 PostgreSQL 백업·복구와 Docker 디스크·로그 관리 도구예요.
 
 ## 안전 원칙
 
@@ -43,12 +43,12 @@ bash infra/ops/backup-postgres.sh
 
 ## 매일 자동 백업
 
-예시는 레포가 `/home/ubuntu/S15P31A203`에 있고 실행 사용자가 `ubuntu`인 경우예요. 실제 경로가 다르면 렌더링 인자를 바꿔요.
+예시는 레포가 `/home/ubuntu/doljabi`에 있고 실행 사용자가 `ubuntu`인 경우예요. 실제 경로가 다르면 렌더링 인자를 바꿔요.
 
 ```bash
 sudo install -d -o ubuntu -g ubuntu -m 0700 /home/ubuntu/backups/postgres
 bash infra/ops/render-systemd.sh \
-  /home/ubuntu/S15P31A203 \
+  /home/ubuntu/doljabi \
   ubuntu \
   /home/ubuntu/backups/postgres \
   /tmp/doljabi-systemd
@@ -133,9 +133,9 @@ sudo bash infra/ops/docker-maintenance.sh
 - 외부 저장소가 생기면 최신 백업을 서버 밖에서도 복원할 수 있는지 확인
 - release keystore 백업 위치를 팀이 정하고 실제 사본을 확인
 
-## 서버에서 확인한 것 (10/23, S15P31A203-73)
+## 서버에서 확인한 것 (10/23, DOL-73)
 
-레포 `/home/ubuntu/S15P31A203`(master), 백업 폴더 `/home/ubuntu/backups/postgres`, 실행 사용자 `ubuntu`.
+레포 `/home/ubuntu/doljabi`(master), 백업 폴더 `/home/ubuntu/backups/postgres`, 실행 사용자 `ubuntu`.
 
 | 확인 | 결과 |
 |---|---|
@@ -147,4 +147,4 @@ sudo bash infra/ops/docker-maintenance.sh
 | 디스크 | 루트 5% (309G 중 15G), unhealthy·재시작 중 컨테이너 없음 |
 | 로그 | 컨테이너 4개 모두 제한 `10m x 3`. 크기(sudo)는 backend 20K, postgres 16K, redis 16K, jenkins 604K. sudo 없이는 크기를 못 읽어서 스크립트가 제한을 같이 보여 주게 고침 |
 | 이미지 정리 | `--prune` → 0B (7일 넘은 dangling 이미지 없음). 빌드 캐시 4.4GB(정리 가능 1.6GB)는 이 스크립트 대상이 아니라 그대로 둠 |
-| 범위 밖 | 서버 밖(S3) 보관·복구는 교보재 승인 뒤 새 작업으로. release 키 백업은 S15P31A203-83 |
+| 범위 밖 | 서버 밖(S3) 보관·복구는 교보재 승인 뒤 새 작업으로. release 키 백업은 DOL-83 |

@@ -6,8 +6,8 @@ usage() {
 사용: bash render-config.sh <http|https> <domain> [output]
 
 예:
-  bash render-config.sh http  example.p.ssafy.io /tmp/doljabi.conf
-  bash render-config.sh https example.p.ssafy.io
+  bash render-config.sh http  doljabi.example.com /tmp/doljabi.conf
+  bash render-config.sh https doljabi.example.com
 EOF
   exit 2
 }

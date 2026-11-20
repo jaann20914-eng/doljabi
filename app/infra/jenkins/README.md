@@ -1,7 +1,7 @@
 # Jenkins
 
 메인 서버에서 도는 Jenkins 예요. `master` 에 머지되면 바뀐 파트(앱 APK, BE)를 빌드·배포하고, `dev` 에 머지되면 테스트와 dev 앱을 빌드해요.
-10/22 파트별 `*/jenkins` 브랜치를 없애고 공용 `dev` → `master` 로 바꿨어요 (S15P31A203-198). 서버의 Jenkins 작업은 S15P31A203-195 에서 이 구조로 만들어요.
+10/22 파트별 `*/jenkins` 브랜치를 없애고 공용 `dev` → `master` 로 바꿨어요 (DOL-198). 서버의 Jenkins 작업은 DOL-195 에서 이 구조로 만들어요.
 
 ## 이미지에 들어 있는 것
 
@@ -17,10 +17,10 @@
 ## 서버에 처음 띄우기
 
 ```bash
-cd ~/S15P31A203/infra/jenkins        # 서버에 clone 한 레포 위치
+cd ~/doljabi/infra/jenkins        # 서버에 clone 한 레포 위치
 cp .env.example .env
 getent group docker | cut -d: -f3    # 나온 숫자를 .env 의 DOCKER_GID 에 적기
-# .env 의 DEPLOY_DIR 이 이 레포 폴더 절대 경로인지 확인 (기본값 /home/ubuntu/S15P31A203)
+# .env 의 DEPLOY_DIR 이 이 레포 폴더 절대 경로인지 확인 (기본값 /home/ubuntu/doljabi)
 docker compose up -d --build
 docker compose logs -f               # "Jenkins is fully up and running" 이 보이면 Ctrl+C
 ```
@@ -42,8 +42,8 @@ ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
 ## 그다음 할 일
 
 - Credentials 등록: 목록과 ID 는 `infra/SECRETS.md` §2
-- BE 자동 배포 작업 만들기와 GitLab 웹훅 연결: `infra/server/BACKEND.md` 의 자동 배포 절차 (S15P31A203-187)
-- 앱 APK 자동 빌드 작업(`android-apk`) 만들기와 GitLab 웹훅 연결: `infra/server/APK.md` (S15P31A203-194)
+- BE 자동 배포 작업 만들기와 GitLab 웹훅 연결: `infra/server/BACKEND.md` 의 자동 배포 절차 (DOL-187)
+- 앱 APK 자동 빌드 작업(`android-apk`) 만들기와 GitLab 웹훅 연결: `infra/server/APK.md` (DOL-194)
 - GitLab 웹훅은 localhost 에 접근할 수 없어요. Nginx 가 HTTPS 에서 작업별 웹훅 주소(`/project/<작업 이름>`)의 POST 만 Jenkins 로 넘겨요.
 
 ## 알아둘 것
@@ -59,7 +59,7 @@ ssh -i .\키.pem -N -L 9090:127.0.0.1:9090 ubuntu@<도메인>
 
 ## 노트북에서 시험해 보기
 
-Docker Desktop 에서도 똑같이 돌아요. `.env` 의 `DOCKER_GID` 와 `DEPLOY_DIR`(노트북의 레포 폴더, 예: `C:/S15P31A203`)만 노트북 값으로 넣어요.
+Docker Desktop 에서도 똑같이 돌아요. `.env` 의 `DOCKER_GID` 와 `DEPLOY_DIR`(노트북의 레포 폴더, 예: `C:/doljabi`)만 노트북 값으로 넣어요.
 Windows Docker Desktop 에서 확인했을 때는 `0` 이었어요. 확인 명령 (Git Bash):
 
 ```bash

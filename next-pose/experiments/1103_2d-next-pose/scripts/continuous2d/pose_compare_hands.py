@@ -58,7 +58,7 @@ def add_hands(frame, pts, hand_model, times):
 
 def score_gt(det, poses, hand_model):
     """①과 같은 15프레임, 같은 정답. 손 점(17~22)만."""
-    src = Path(r"C:\Users\SSAFY\Downloads\파일들")
+    src = Path(r"C:\Users\user\Downloads\파일들")
     fix = pd.read_csv(ROOT / "pose_fix_input.csv", encoding="utf-8-sig")
     old = pd.read_csv(ROOT / "out" / "pose" / "pose_2d.csv")
     old = old[(old.video == "fail") & (old.pose_idx == 0)]

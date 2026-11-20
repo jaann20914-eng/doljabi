@@ -2,7 +2,7 @@
 
 메인 서버에서 Nginx를 호스트에 직접 설치하고, 외부 요청을 Spring Boot와 APK 파일로 연결하는 설정이에요.
 서버와 도메인을 받기 전에도 설정을 검토할 수 있도록 도메인만 치환하는 템플릿으로 관리해요.
-기준 문서는 [인프라 세팅 가이드](https://app.notion.com/p/3fc239a7dca780ee9c9ef223a2993d5e)의 4단계예요.
+기준 문서는 인프라 세팅 가이드 (팀 노션)의 4단계예요.
 
 ## 공개 범위
 
@@ -11,7 +11,7 @@
 | `/api/` | `127.0.0.1:8080` Spring Boot | HTTPS로 공개 |
 | `/apk/` | `/var/www/doljabi/apk/` | HTTPS로 공개 |
 | `/project/backend-deploy` (정확히 이 주소, POST만) | `127.0.0.1:9090` Jenkins 웹훅 | HTTPS로 공개. GitLab 웹훅 전용, 비밀 토큰은 Jenkins 작업 설정이 검사 |
-| `/project/android-apk` (정확히 이 주소, POST만) | `127.0.0.1:9090` Jenkins 웹훅 | 위와 같음. 앱 APK 자동 빌드용 (S15P31A203-194) |
+| `/project/android-apk` (정확히 이 주소, POST만) | `127.0.0.1:9090` Jenkins 웹훅 | 위와 같음. 앱 APK 자동 빌드용 (DOL-194) |
 | Jenkins 관리 화면 | `127.0.0.1:9090` | 공개하지 않음. SSH 터널만 사용 |
 | PostgreSQL·Redis | Docker 내부 네트워크 | 공개하지 않음 |
 
@@ -34,7 +34,7 @@ Jenkins 포트(9090)는 HTTPS의 `location = /project/<작업 이름>` 안에서
 아래의 `DOMAIN`은 실제 값을 사람이 직접 넣어요. 비밀값은 아니지만 환경마다 달라서 레포에 고정하지 않아요.
 
 ```bash
-DOMAIN=example.p.ssafy.io
+DOMAIN=doljabi.example.com
 ```
 
 ### 1. 설치와 디렉터리 준비
@@ -47,8 +47,8 @@ sudo install -d -m 0755 /var/www/certbot /var/www/doljabi/apk
 sudo chown 1000:1000 /var/www/doljabi/apk
 ```
 
-ufw의 80·443은 `infra/server/setup.sh`가 열어 뒀어요 (S15P31A203-67). Jenkins 9090은 열지 않아요.
-AWS 보안 그룹은 SSAFY가 관리해서 우리가 직접 볼 수 없어요. 그래서 2번 뒤에 PC에서 접속해 80이 열려 있는지 확인해요.
+ufw의 80·443은 `infra/server/setup.sh`가 열어 뒀어요 (DOL-67). Jenkins 9090은 열지 않아요.
+AWS 보안 그룹은 운영 측이 관리해서 우리가 직접 볼 수 없어요. 그래서 2번 뒤에 PC에서 접속해 80이 열려 있는지 확인해요.
 
 ### 2. 인증서 발급용 HTTP 설정
 
@@ -65,7 +65,7 @@ sudo systemctl reload nginx
 
 HTTP 설정은 ACME challenge만 제공하고 나머지는 404로 막아요. 인증서를 받기 전에 API를 평문으로 공개하지 않아요.
 
-PC(PowerShell)에서 80이 열려 있는지 확인해요. Nginx가 404를 주면 열려 있는 거예요. 시간 초과면 AWS 보안 그룹이 막고 있어서 SSAFY에 문의해야 해요.
+PC(PowerShell)에서 80이 열려 있는지 확인해요. Nginx가 404를 주면 열려 있는 거예요. 시간 초과면 AWS 보안 그룹이 막고 있어서 운영 측에 문의해야 해요.
 
 ```powershell
 curl.exe -sI http://<도메인>/
@@ -94,7 +94,7 @@ sudo certbot "${certbot_args[@]}"
 
 ```bash
 sudo install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
-printf '#!/bin/sh\n# 인증서가 갱신되면 Nginx 가 새 인증서를 읽게 한다 (infra/nginx/README.md, S15P31A203-72)\nsystemctl reload nginx\n' \
+printf '#!/bin/sh\n# 인증서가 갱신되면 Nginx 가 새 인증서를 읽게 한다 (infra/nginx/README.md, DOL-72)\nsystemctl reload nginx\n' \
   | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx >/dev/null
 sudo chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
 ```
@@ -138,17 +138,17 @@ grep -E 'daily|rotate' /etc/logrotate.d/nginx   # 하루마다 돌리고 14개 �
 
 외부 네트워크(PC)에서도 8080·9090 접속이 막히는지 확인해요.
 
-### 실제 서버에 적용한 결과 (10/22, S15P31A203-72)
+### 실제 서버에 적용한 결과 (10/22, DOL-72)
 
-`k15a203.p.ssafy.io`, Ubuntu 24.04에 apt로 Nginx 1.24.0, certbot 2.9.0을 설치했어요.
+`doljabi.example.com`, Ubuntu 24.04에 apt로 Nginx 1.24.0, certbot 2.9.0을 설치했어요.
 
 | 확인 | 결과 |
 |---|---|
-| 80 열림 (SSAFY 보안 그룹) | PC에서 `curl.exe -sI http://<도메인>/` → Nginx `404` |
+| 80 열림 (운영 측 보안 그룹) | PC에서 `curl.exe -sI http://<도메인>/` → Nginx `404` |
 | DNS | `DNS OK` |
 | 인증서 | 시험 발급 성공 → 발급, 만료 2027-01-20. `renew --dry-run` 성공, `certbot.timer` 등록, 갱신 후 reload 파일 직접 실행 → `active` |
 | HTTP → HTTPS | `301` |
-| `/apk/latest.apk` | `200`, `application/vnd.android.package-archive`. 노트북 release APK(versionCode 1)를 손으로 올림. Jenkins 작업(S15P31A203-195)이 생기면 덮어써요 |
+| `/apk/latest.apk` | `200`, `application/vnd.android.package-archive`. 노트북 release APK(versionCode 1)를 손으로 올림. Jenkins 작업(DOL-195)이 생기면 덮어써요 |
 | `/api/` | BE 전이라 `502`, 에러 기록 `upstream: "http://127.0.0.1:8080/api/actuator/health"`. `UP` 확인은 BE 서버 적용(INF-8)에서 |
 | 접속 기록 | `"GET /api/v1/gyms/nearby HTTP/2.0"` (`?latitude=…` 안 남음), logrotate `daily`·`rotate 14` |
 | 포트 | 서버 `ss`: 9090은 `127.0.0.1`만, 8080 없음(BE 전). PC에서 443 열림, 8080·9090 막힘 |

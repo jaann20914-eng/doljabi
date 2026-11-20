@@ -16,9 +16,9 @@
   학습은 파일의 창 전부(검증 조각 빼고), 조기 종료·채점은 검증 조각의 정면 창만, 23점만.
   oof_pred.npz에는 정면 창·23점만 기본 파일(front_trainval.npz)과 같은 순서로 저장 → 다른 모델과 창마다 맞대 볼 수 있음
 
-실행 (torch는 C:\\ssafy\\ai\\.venv에 있음):
-  C:\\ssafy\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_mlp.py --loss mse
-  C:\\ssafy\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_mlp.py --loss huber --delta 0.1
+실행 (torch는 C:\\work\\ai\\.venv에 있음):
+  C:\\work\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_mlp.py --loss mse
+  C:\\work\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_mlp.py --loss huber --delta 0.1
 """
 import argparse
 import os

@@ -1,4 +1,4 @@
-"""Can the coarse physics check tell the moves a person judged "no" from the usable ones? (11/13, S15P31A203-441)
+"""Can the coarse physics check tell the moves a person judged "no" from the usable ones? (11/13, DOL-441)
 
 coarse_check passes 99.7% of real moves and drops next to nothing of the transformer's candidates. The precision review
 (437: 25 stances, one judge, cards labelled ok / meh / no, twice: candidates from the touched holds and from every hold

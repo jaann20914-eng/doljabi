@@ -1,4 +1,4 @@
-# 접속 기록에는 주소 뒤 ?(쿼리)와 Referer 를 남기지 않는다. HTTPS 설정과 같은 형식이다 (S15P31A203-72)
+# 접속 기록에는 주소 뒤 ?(쿼리)와 Referer 를 남기지 않는다. HTTPS 설정과 같은 형식이다 (DOL-72)
 log_format doljabi_noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_user_agent"';
 
 server {

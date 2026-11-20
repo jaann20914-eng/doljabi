@@ -2,7 +2,7 @@ name: doljabi-server
 
 services:
   postgres:
-    # 패치 버전까지 고정한다. 올릴 때는 이 줄만 바꾸고 취약점 검사를 다시 한다 (DB.md, S15P31A203-71)
+    # 패치 버전까지 고정한다. 올릴 때는 이 줄만 바꾸고 취약점 검사를 다시 한다 (DB.md, DOL-71)
     image: postgres:16.15
     restart: unless-stopped
     environment:
@@ -39,7 +39,7 @@ services:
         max-file: "3"
 
   redis:
-    # 패치 버전까지 고정한다 (S15P31A203-71)
+    # 패치 버전까지 고정한다 (DOL-71)
     image: redis:8.10.2
     restart: unless-stopped
     environment:

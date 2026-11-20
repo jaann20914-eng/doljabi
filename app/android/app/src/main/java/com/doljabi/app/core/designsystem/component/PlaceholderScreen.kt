@@ -18,7 +18,7 @@ import com.doljabi.app.core.designsystem.theme.DoljabiPadding
 import com.doljabi.app.core.designsystem.theme.DoljabiSpacing
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// 화면 작업 전 자리 표시용 화면 (S15P31A203-111). 화면 ID 와 이름, 다음 화면으로 가는 버튼만 보인다
+// 화면 작업 전 자리 표시용 화면 (DOL-111). 화면 ID 와 이름, 다음 화면으로 가는 버튼만 보인다
 // 모든 화면이 실제 UI 로 바뀌면 이 파일을 지운다. 그래서 문구는 strings.xml 에 넣지 않았다
 @Composable
 fun PlaceholderScreen(

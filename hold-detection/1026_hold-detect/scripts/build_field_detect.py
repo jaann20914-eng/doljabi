@@ -28,7 +28,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_crop import FIELD_SPLIT, FIELD_SRC, longpath, read_image  # noqa: E402
 
-ROOT = "C:/ssafy/ai"
+ROOT = "C:/work/ai"
 OUT = f"{ROOT}/datasets/_cache/field_detect"
 DEV_GROUPS = {"1", "5", "7"}
 FORCE_VOLUME = {515}

@@ -14,7 +14,7 @@ from vggt.utils.geometry import unproject_depth_map_to_point_map
 ap = argparse.ArgumentParser()
 ap.add_argument("--images", required=True)
 ap.add_argument("--ref", required=True, help="기준 사진 파일명 (월드 좌표계)")
-ap.add_argument("--weights", default="C:/Users/SSAFY/tools/weights/vggt_1b.pt")
+ap.add_argument("--weights", default="C:/Users/user/tools/weights/vggt_1b.pt")
 ap.add_argument("--out", required=True)
 ap.add_argument("--max", type=int, default=11, help="GPU 메모리 때문에 장수 제한")
 ap.add_argument("--skip-burst", action="store_true", help="'(0)' 같은 연사 중복 사진 제외")

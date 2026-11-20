@@ -1,5 +1,5 @@
 """사진 업로드 -> 홀드 외곽선 자동 검출 -> 바로 유형 라벨링 하는 로컬 웹 페이지 서버.
-  C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe scripts/hold_labeler.py      # http://127.0.0.1:8766
+  C:/Users/user/miniforge3/envs/computer_vision/python.exe scripts/hold_labeler.py      # http://127.0.0.1:8766
 외곽선: weights/holdvol_maskrcnn.pt (hold·volume Mask R-CNN). 빠진 홀드는 페이지에서 클릭하면 MobileSAM 이 외곽선을 만든다.
 유형 제안(라벨 아님, 사람이 확인): Mask R-CNN volume -> 규칙 chip(rel_area<=0.3) -> 유형 분류기(holdcls_types_v3_053G01.pt) 순서. schema.json hold_type_rules 와 같음.
 저장: data/raw/web_uploads/<이름>.jpg (EXIF 회전 반영한 사진), data/labels/web_labeler/<이름>.json (COCO, G05_104_types.json 과 같은 속성 이름).

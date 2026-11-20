@@ -1,4 +1,4 @@
-"""A second yardstick for wall and air arrivals: the contact rule (11/13, S15P31A203-470; the user's rule).
+"""A second yardstick for wall and air arrivals: the contact rule (11/13, DOL-470; the user's rule).
 
 tf_curve.rank_split counts a wall or air arrival like a hold arrival: the target must lie within 0.15 arm of the spot
 the climber used (hold rule: on the same hold region). But a foot can smear anywhere on the wall and a limb in the air

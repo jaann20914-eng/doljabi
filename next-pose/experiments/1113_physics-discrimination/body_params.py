@@ -1,4 +1,4 @@
-"""Does the coarse physics check gain from each climber's own body proportions? (11/13, S15P31A203-441)
+"""Does the coarse physics check gain from each climber's own body proportions? (11/13, DOL-441)
 
 coarse_check has one set of limits for everybody, scaled only by arm length: R_HAND, R_FOOT (99th percentile of all
 real poses) and the trunk range. A long-legged climber then gets a foot reach that is too short, a short-legged one a

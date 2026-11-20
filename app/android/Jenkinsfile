@@ -2,7 +2,7 @@
 // dev·master 에 머지되면 GitLab 웹훅으로 실행된다. 작업 이름은 android-apk, 트리거·비밀 토큰은 Jenkins 작업 설정에서 한다 (infra/server/APK.md).
 // master: prodRelease APK 를 release 키로 서명해 /apk/latest.apk 에 올린다 (배포용)
 // dev: devDebug APK 를 공용 debug 키로 서명해 /apk/dev/latest.apk 에 올린다 (dev 앱, com.doljabi.app.dev)
-// 이번 머지로 android/ 가 안 바뀌었으면 빌드하지 않는다 (S15P31A203-195). 다시 돌리려면 GitLab 웹훅 Test 를 쓴다
+// 이번 머지로 android/ 가 안 바뀌었으면 빌드하지 않는다 (DOL-195). 다시 돌리려면 GitLab 웹훅 Test 를 쓴다
 // (Build Now·Replay 는 웹훅이 넣어 주는 브랜치 이름이 없어서 코드 받기에서 실패한다)
 // 키는 Jenkins Credentials 에서 local.properties 와 같은 이름(KEYSTORE_*, DEBUG_KEYSTORE_PATH)의 환경변수로 넘긴다 (infra/SECRETS.md §2·§3).
 // 끝나면 MM 에 카드로 알린다. 실패하면 마지막 로그 30줄을 붙인다 (sh 단계 출력은 CI_LOG 파일에도 남긴다)
@@ -23,7 +23,7 @@ pipeline {
         // 빌드 번호를 앱 versionCode 로 쓴다 (app/build.gradle.kts). dev·master 가 같은 번호를 이어 써서 항상 커진다
         VERSION_CODE = "${env.BUILD_NUMBER}"
         // dev 앱이 붙을 서버. 서버는 메인 서버 하나다
-        DEV_API_BASE_URL = 'https://k15a203.p.ssafy.io/'
+        DEV_API_BASE_URL = 'https://doljabi.example.com/'
         // 공용 debug 키 SHA-1 (공개 정보, 인프라 세팅 가이드 0-4). 다른 debug 키로 서명되면 Google 로그인이 안 돼서 멈춘다
         DEBUG_CERT_SHA1 = 'a1e123078ca0e1738e6928367454450a2f35edeb'
     }

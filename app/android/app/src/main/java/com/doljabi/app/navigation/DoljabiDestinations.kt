@@ -2,7 +2,7 @@ package com.doljabi.app.navigation
 
 import kotlinx.serialization.Serializable
 
-// 화면 이동 주소(목적지). 화면 하나 = 목적지 하나 (S15P31A203-111)
+// 화면 이동 주소(목적지). 화면 하나 = 목적지 하나 (DOL-111)
 // 이름 끝은 Destination. 화면 쪽 Composable 의 XxxRoute(README 화면 규칙)와 겹치지 않게 한다
 // - 상태 접미사(B · C · S · X)는 라우트가 아니라 그 화면의 UiState 로 처리한다. 예외: FDB-001S · FDB-001B
 // - 팝업 · 시트(-(00N))는 라우트가 아니라 그 화면 안에서 띄운다

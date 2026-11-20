@@ -65,7 +65,7 @@ import com.doljabi.app.core.designsystem.theme.DoljabiSpacing
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 import java.util.Locale
 
-// ONB-001 기본 정보 (S15P31A203-120). 저장을 마치면 ONB-001-(001) 추가 정보 권유 시트를 띄운다
+// ONB-001 기본 정보 (DOL-120). 저장을 마치면 ONB-001-(001) 추가 정보 권유 시트를 띄운다
 @Composable
 fun OnboardingRoute(
     onLaterClick: () -> Unit,

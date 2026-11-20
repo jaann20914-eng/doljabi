@@ -2,7 +2,7 @@
 
 떨어진 자리에서 나에게 맞는 다음 동작을 알려주는 AI 클라이밍 코치
 
-SSAFY 자율 프로젝트 · 팀 원동던 (A203)
+팀 원동던 · 팀 프로젝트
 
 ## 폴더 구조
 
@@ -30,7 +30,7 @@ SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 master                                   전체 통합 (최종 제출 기준)
 <part>/dev                               파트 개발 통합
 <part>/jenkins                           파트 배포 (머지하면 Jenkins가 배포)
-<part>/<type>/S15P31A203-{번호}-{설명}     작업 브랜치
+<part>/<type>/doljabi-{번호}-{설명}     작업 브랜치
 ```
 
 - part: `android` `backend` `ai` `infra` `common`
@@ -40,10 +40,10 @@ master                                   전체 통합 (최종 제출 기준)
 ## 커밋·MR
 
 ```
-S15P31A203-{번호} type: subject
+doljabi-{번호} type: subject
 ```
 
 - type: `feat` `fix` `docs` `style` `refactor` `test` `chore` `config`
-- MR 제목: `[S15P31A203-{번호}] 내용`
+- MR 제목: `[doljabi-{번호}] 내용`
 
-자세한 규칙은 노션의 [02. 깃 커밋 컨벤션](https://app.notion.com/p/3f8239a7dca78053986cee51455f8079), [03. 깃 브랜치 컨벤션](https://app.notion.com/p/3f8239a7dca78010929bd2e4f46f4a11)을 따라요.
+자세한 규칙은 노션의 02. 깃 커밋 컨벤션 (팀 노션), 03. 깃 브랜치 컨벤션 (팀 노션)을 따라요.

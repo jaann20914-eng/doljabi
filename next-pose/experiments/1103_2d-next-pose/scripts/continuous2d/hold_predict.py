@@ -1,8 +1,8 @@
 """13단계 ②: 빈 벽 사진에 예전 홀드 모델(YOLO11s-seg, 공개 데이터셋 v2+ascent-spraywall로 학습, 홀드/볼륨)을 돌린다
-- 모델: C:/ssafy/ai/runs/detect_v1_640/weights/best.pt (우리 암장으로는 검증 안 된 모델)
+- 모델: C:/work/ai/runs/detect_v1_640/weights/best.pt (우리 암장으로는 검증 안 된 모델)
 - 입력: out/wall/<영상>.jpg (원본 해상도, 관절 픽셀 좌표와 같은 기준)
 - 결과: out/hold_v1/<imgsz>/<영상>.npz (cls, conf, box, 외곽선 점들) + 겹쳐 그린 확인용 그림 + hold_log.csv
-- C:/ssafy/ai/.venv (ultralytics 있는 환경)로 돌린다
+- C:/work/ai/.venv (ultralytics 있는 환경)로 돌린다
 사용: python hold_predict.py [imgsz] [영상 stem ...]
 """
 import csv
@@ -16,7 +16,7 @@ from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parents[2]
 WALL = ROOT / "out" / "wall"
-MODEL = Path(r"C:\ssafy\ai\runs\detect_v1_640\weights\best.pt")
+MODEL = Path(r"C:\work\ai\runs\detect_v1_640\weights\best.pt")
 CONF = 0.25
 COLORS = {0: (0, 200, 0), 1: (255, 120, 0)}  # 홀드 초록, 볼륨 파랑 (BGR)
 

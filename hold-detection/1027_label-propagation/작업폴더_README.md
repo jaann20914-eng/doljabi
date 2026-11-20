@@ -77,5 +77,5 @@ out/                   학습·평가 결과
 - Jaccard<0.70 → 4방향 축소 / kappa<0.6 → 클래스 기준표 재작성 → guide v2
 
 ## 환경 메모
-- 학습(5·6단계)은 GPU 필요: SSAFY GPU 또는 Colab T4. 이 폴더의 Claude VM 은 CPU 2코어·4GB 라 초벌·점검·일치도 계산만.
+- 학습(5·6단계)은 GPU 필요: 교육용 GPU 서버 또는 Colab T4. 이 폴더의 Claude VM 은 CPU 2코어·4GB 라 초벌·점검·일치도 계산만.
 - 모델 후보: RT-DETR(HF transformers, Apache-2.0) / Faster R-CNN(torchvision, BSD). Ultralytics 는 AGPL 이라 기준선 전용.

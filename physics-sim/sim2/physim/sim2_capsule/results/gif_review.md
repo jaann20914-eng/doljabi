@@ -1,5 +1,5 @@
 # GIF 점검 (v3 벽 P2 빨강, 정재영 체형, 시작 H084×2 · 발 H130/H132) — 상태: 완료, 기대와 다른 것 많음
-저장: C:\Users\SSAFY\Downloads\physim_gif_1113\ (각 .gif = 앞뷰+옆뷰, _viewer.html = 3D). 홀드는 원본 메시(--holds-shape mesh).
+저장: C:\Users\user\Downloads\physim_gif_1113\ (각 .gif = 앞뷰+옆뷰, _viewer.html = 3D). 홀드는 원본 메시(--holds-shape mesh).
 **기대와 다르게 나온 것 (맨 위)**
 - pass_01·02·03 (실제 완등 동작 3개): pass 기대 → dynamic (부하 2.18·2.26·2.29, 도착 뒤는 0.46). 세 점 지지 중 팔·손목 한도 초과. feasible=true지만 "pass"는 아님 → 실제 동작이 정적 한계를 2배 넘게 나오는 건 한도/접촉 모델이 빡빡하다는 신호.
 - pass_04 (실제 동작): pass 기대 → fail reach (5 cm 모자람, 벽에 막힘).

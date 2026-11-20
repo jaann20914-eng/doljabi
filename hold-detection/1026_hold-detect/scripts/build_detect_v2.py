@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_field_detect as bf  # noqa: E402
 from make_crop import FIELD_SPLIT, longpath, read_image  # noqa: E402
 
-ROOT = "C:/ssafy/ai"
-FINAL = "C:/Users/SSAFY/Downloads/07_팀원간공유자료/01_1026암장홀드라벨링지원정리/검증셋3장_라벨링/field_1026_dev3_테이프자동.json"
+ROOT = "C:/work/ai"
+FINAL = "C:/Users/user/Downloads/07_팀원간공유자료/01_1026암장홀드라벨링지원정리/검증셋3장_라벨링/field_1026_dev3_테이프자동.json"
 NEAR_NEW = f"{ROOT}/datasets/_cache/field_detect/near_new_labels.json"
 OUT = f"{ROOT}/datasets/detect_v2"
 PREV = f"{ROOT}/datasets/_cache/field_detect/train_preview"

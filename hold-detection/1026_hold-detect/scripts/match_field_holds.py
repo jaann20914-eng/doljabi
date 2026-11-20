@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.stdout.reconfigure(encoding="utf-8")
 
 SRC = "H:/내 드라이브/돌잡이_영상/07_팀원간공유자료/01_1026암장홀드라벨링지원정리"
-OUT = "C:/ssafy/ai/datasets/_cache/field1026/match"
+OUT = "C:/work/ai/datasets/_cache/field1026/match"
 SPLIT = {"W1026_1": "test", "W1026_5": "test", "W1026_6": "test",   # HANDOFF 벽 분할 (11/04 고정)
          "W1026_2": "dev", "W1026_7": "dev"}
 SCALE = 0.5          # 특징점·외곽선 계산 해상도 (4000x3000 -> 2000x1500). 원본 해상도는 벽 무늬 특징점만 늘어 오히려 덜 맞췄다

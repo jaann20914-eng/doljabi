@@ -32,9 +32,9 @@ import com.doljabi.app.core.designsystem.theme.DoljabiColor
 import com.doljabi.app.core.designsystem.theme.DoljabiSpacing
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// LGN-001 구글 로그인 (S15P31A203-116)
-// LGN-001-(002) 약관 · 동의 시트 (S15P31A203-120). 계정 복구 시트 LGN-001-(001) 은 2차
-// 권한 거부 시트 LGN-001-(003) 은 S15P31A203-121 에서 붙인다
+// LGN-001 구글 로그인 (DOL-116)
+// LGN-001-(002) 약관 · 동의 시트 (DOL-120). 계정 복구 시트 LGN-001-(001) 은 2차
+// 권한 거부 시트 LGN-001-(003) 은 DOL-121 에서 붙인다
 @Composable
 fun LoginRoute(
     onLoginToHome: () -> Unit,

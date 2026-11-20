@@ -1,5 +1,5 @@
 """The 18 new test v3 videos: put their clicked holds and problem numbers into run/, and a page to check by eye that
-none is a problem the model trained on (11/13, S15P31A203-470).
+none is a problem the model trained on (11/13, DOL-470).
 
 The automatic matcher (1113_split-cleanup/group_new.py holdclick_v3new) found no training problem for any of them, but
 it cannot match the same problem filmed from another distance or angle (469: W39 black). So a person looks:

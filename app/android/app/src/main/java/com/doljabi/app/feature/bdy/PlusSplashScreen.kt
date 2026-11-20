@@ -6,7 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// BDY-002 PLUS 스플래시. 자리 표시 화면 (S15P31A203-111), 범위 미정
+// BDY-002 PLUS 스플래시. 자리 표시 화면 (DOL-111), 범위 미정
 @Composable
 fun PlusSplashScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
     PlaceholderScreen(

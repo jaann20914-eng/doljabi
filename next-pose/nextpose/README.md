@@ -1,6 +1,6 @@
 # nextpose — 다음 자세 추천 판정 엔진·평가 코드
 
-Jira: S15P31A203-271 (엔진), 272 (홀드 힘방향 연동), 273 (2수 탐색·라벨 평가), 344 (LOPO 평가).
+Jira: DOL-271 (엔진), 272 (홀드 힘방향 연동), 273 (2수 탐색·라벨 평가), 344 (LOPO 평가).
 이 폴더는 분석 폴더의 `analysis/tools/eval` 사본이다. 아래 명령의 `tools\eval\` 은 이 폴더를 가리키고, 첫 인자는 분석 폴더(`.` = `analysis`)다.
 데이터(영상, poseFrames, contacts, holdmaps, 신체값 `climbers.csv`, `pose_prior.json`)는 커밋하지 않는다. `pose_prior.json` 이 없으면 엔진은 옛 신장률 기준으로 돈다.
 한 문제·한 사람·한 자세에서 **닿는 홀드 → 자세 후보 → 물리 판정**을 하고, 그 판정을 실제 등반 영상으로 채점한다.

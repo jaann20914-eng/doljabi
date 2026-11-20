@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// BDY-001 신체 정보. 자리 표시 화면 (S15P31A203-111), 실제 화면은 S15P31A203-126 에서 만든다
+// BDY-001 신체 정보. 자리 표시 화면 (DOL-111), 실제 화면은 DOL-126 에서 만든다
 @Composable
 fun BodyScreen(onPlusClick: () -> Unit, onMyClick: () -> Unit, modifier: Modifier = Modifier) {
     PlaceholderScreen(

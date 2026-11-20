@@ -36,7 +36,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_crop import FIELD_SPLIT, FIELD_SRC, longpath, read_image  # noqa: E402
 
-ROOT = "C:/ssafy/ai"
+ROOT = "C:/work/ai"
 S = 0.5                    # 마스크 비교 배율
 CONF = 0.25
 IOU_T = 0.5

@@ -1,5 +1,5 @@
 """홀드 외곽선 확인·수정 도구 서버 (outline_tool.html). 예전 홀드 라벨러(scripts/hold_labeler.py)의 모델을 그대로 씀.
-  C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe -X utf8 scripts/mesh3d/outline_server.py   # http://127.0.0.1:8776
+  C:/Users/user/miniforge3/envs/computer_vision/python.exe -X utf8 scripts/mesh3d/outline_server.py   # http://127.0.0.1:8776
 - GET  /                      outline_tool.html (final 폴더 파일도 그대로 내줌: front_photo.jpg, front_outlines.json ...)
 - POST /api/segment {u, v}    정면 사진 픽셀을 클릭 → MobileSAM 외곽선(픽셀) + 유형 제안
 - POST /api/classify {poly}   외곽선(픽셀) → 유형 제안 (holdcls 분류기, 규칙: chip·volume)

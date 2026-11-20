@@ -1,6 +1,6 @@
 # 운영 PostgreSQL·Redis
 
-메인 서버에서 PostgreSQL 16과 Redis 8을 실행하기 위한 설정입니다. 서버를 받기 전에 준비한 절차(-68)에 계정 분리와 버전 고정(S15P31A203-71)을 더했습니다.
+메인 서버에서 PostgreSQL 16과 Redis 8을 실행하기 위한 설정입니다. 서버를 받기 전에 준비한 절차(-68)에 계정 분리와 버전 고정(DOL-71)을 더했습니다.
 
 ## 계정과 버전
 
@@ -132,7 +132,7 @@ docker compose \
 
 `docker compose down -v`는 PostgreSQL과 Redis 볼륨을 삭제합니다. 데이터를 버리기로 명시적으로 결정한 경우가 아니면 실행하지 않습니다. Named volume은 백업이 아니며, `pg_dump`와 보관 주기는 운영 기본 설정 이슈에서 추가합니다.
 
-## 서버 검증 (S15P31A203-71)
+## 서버 검증 (DOL-71)
 
 저장소 루트에서, `C` 를 줄임말로 써요.
 
@@ -175,8 +175,8 @@ docker run --rm --network doljabi-data redis:8.10.2 redis-cli -h redis ping   # 
 **외부 차단** — 노트북 PowerShell 에서 둘 다 `False` 여야 해요.
 
 ```powershell
-(Test-NetConnection k15a203.p.ssafy.io -Port 5432).TcpTestSucceeded
-(Test-NetConnection k15a203.p.ssafy.io -Port 6379).TcpTestSucceeded
+(Test-NetConnection doljabi.example.com -Port 5432).TcpTestSucceeded
+(Test-NetConnection doljabi.example.com -Port 6379).TcpTestSucceeded
 ```
 
 **취약점 검사** — Trivy 를 컨테이너로 한 번 돌려요. 높음·심각 단계만 봐요.

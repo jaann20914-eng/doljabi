@@ -1,5 +1,5 @@
 """Merge a run_view result (e.g. downloaded from the server) into the viewer folder:
-python merge_view.py <run_view output dir> <viewer dir, e.g. C:/Users/SSAFY/Downloads/physim_view_1113>
+python merge_view.py <run_view output dir> <viewer dir, e.g. C:/Users/user/Downloads/physim_view_1113>
 Items of the run replace the same ids in the viewer (status, verdict, data/<id>.js); ids the viewer does not have are added.
 The old manifest.js and data/ of the viewer are kept as manifest_before_merge.js and data_before_merge/ (once)."""
 import json

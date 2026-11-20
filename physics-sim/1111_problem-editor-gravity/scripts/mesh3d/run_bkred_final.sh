@@ -3,7 +3,7 @@
 #   아웃라인(outline_tool.html 에서 저장한 outlines_1102-01.json)을 out/mesh3d/bkred_1102/ 에 두면 반영된다.
 #   사용: bash scripts/mesh3d/run_bkred_final.sh
 set -e
-PY=${PY:-C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe}
+PY=${PY:-C:/Users/user/miniforge3/envs/computer_vision/python.exe}
 B=out/mesh3d/bkred_1102
 mkdir -p $B/final; date +%s > $B/final/build_id.txt   # 홀드 번호 체계가 바뀜을 3D 편집 쪽에 알림
 rm -f $B/final/relief_applied.json $B/final/relief_vlabels.u16 $B/final/sim_export/holds_meta_base.json   # 홀드 번호가 새로 매겨지므로 3D 편집용 보관본은 버림

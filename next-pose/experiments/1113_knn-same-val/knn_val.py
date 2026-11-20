@@ -1,4 +1,4 @@
-"""kNN and a no-learning baseline on the validation rows of hold_ablation.py / deepsets.py (11/13, S15P31A203-442).
+"""kNN and a no-learning baseline on the validation rows of hold_ablation.py / deepsets.py (11/13, DOL-442).
 
 The record "kNN 0.54 vs transformer 0.76 in the top 10" compares numbers of different days: the kNN line is from
 11/09 (227-video table, before the snap-drop and one-candidate-a-hold rules), the transformer line from after them.

@@ -14,7 +14,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from pose_common import GROUPS, IDX, MP_IDS, ROOT, load_rtm, pick_box, wb_to_ours  # noqa: E402
 
-SRC = Path(r"C:\Users\SSAFY\Downloads\파일들")
+SRC = Path(r"C:\Users\user\Downloads\파일들")
 VIDEO, TS_FILE = "20261026_202928.mp4", "fail_timestamps.csv"
 OUT = ROOT / "out" / "pose_compare"
 OUT.mkdir(parents=True, exist_ok=True)

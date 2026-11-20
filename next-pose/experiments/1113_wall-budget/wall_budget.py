@@ -1,4 +1,4 @@
-"""Hold candidates and foot wall candidates inside one budget of 10 (11/13, S15P31A203-438).
+"""Hold candidates and foot wall candidates inside one budget of 10 (11/13, DOL-438).
 
 Why: the foot wall list beside the transformer's top 10 lifts wall arrivals (cands_wall.py), but the row then shows
 17.9 candidates instead of 7.9. Any longer list has a higher recall, so the lists are compared here at the same size.

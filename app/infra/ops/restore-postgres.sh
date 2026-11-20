@@ -59,7 +59,7 @@ if "${compose[@]}" exec -T postgres sh -ceu '
   exit 1
 fi
 
-# 관리자(postgres)로 만들되 DB 주인과 복구한 테이블 주인은 앱 계정으로 둔다. 그래야 BE 가 이 DB 로 바꿔 붙어도 그대로 쓴다 (S15P31A203-71)
+# 관리자(postgres)로 만들되 DB 주인과 복구한 테이블 주인은 앱 계정으로 둔다. 그래야 BE 가 이 DB 로 바꿔 붙어도 그대로 쓴다 (DOL-71)
 "${compose[@]}" exec -T -e RESTORE_DB="$target_db" postgres sh -ceu '
   exec createdb --username="$POSTGRES_USER" --owner="$APP_DB_USER" --template=template0 "$RESTORE_DB"
 '

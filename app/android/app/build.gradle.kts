@@ -24,7 +24,7 @@ val releaseKeystorePath = localValue("KEYSTORE_PATH")
 // dev 서버 주소. 없으면 에뮬레이터에서 이 PC 의 BE(8080)로 가는 주소. BE 경로는 /api/v1/... 이라 주소는 서버 루트까지만 쓴다
 val devApiBaseUrl = localValue("DEV_API_BASE_URL") ?: "http://10.0.2.2:8080/"
 
-// dev 빌드에서 서버 대신 가짜 데이터(Fake Repository)를 쓸지 (S15P31A203-200)
+// dev 빌드에서 서버 대신 가짜 데이터(Fake Repository)를 쓸지 (DOL-200)
 // BE API 가 준비되면 local.properties 에 USE_FAKE_API=false
 val devUseFakeApi = localValue("USE_FAKE_API") ?: "true"
 
@@ -56,7 +56,7 @@ android {
     }
 
     signingConfigs {
-        // 팀 공용 debug 키 (S15P31A203-83). 별칭·비밀번호는 안드로이드 기본 debug 값이라 경로만 받는다
+        // 팀 공용 debug 키 (DOL-83). 별칭·비밀번호는 안드로이드 기본 debug 값이라 경로만 받는다
         getByName("debug") {
             if (debugKeystorePath != null) {
                 storeFile = file(debugKeystorePath)
@@ -75,7 +75,7 @@ android {
         }
     }
 
-    // 접속할 서버별 빌드 (S15P31A203-110). dev 는 패키지가 달라서 prod 앱과 한 폰에 같이 깔린다
+    // 접속할 서버별 빌드 (DOL-110). dev 는 패키지가 달라서 prod 앱과 한 폰에 같이 깔린다
     flavorDimensions += "server"
     productFlavors {
         create("dev") {
@@ -88,8 +88,8 @@ android {
         }
         create("prod") {
             dimension = "server"
-            // 메인 서버 (S15P31A203-202). release 는 https 만 되니 https 로 쓴다
-            buildConfigField("String", "API_BASE_URL", "\"https://k15a203.p.ssafy.io/\"")
+            // 메인 서버 (DOL-202). release 는 https 만 되니 https 로 쓴다
+            buildConfigField("String", "API_BASE_URL", "\"https://doljabi.example.com/\"")
             // 배포 빌드는 항상 실제 서버를 쓴다
             buildConfigField("boolean", "USE_FAKE_API", "false")
         }
@@ -117,7 +117,7 @@ android {
     }
 }
 
-// dev 는 로컬 BE 에 붙는 개발용이라 debug 로만 빌드한다. 배포(Jenkins APK·Play)는 prod release (S15P31A203-110)
+// dev 는 로컬 BE 에 붙는 개발용이라 debug 로만 빌드한다. 배포(Jenkins APK·Play)는 prod release (DOL-110)
 androidComponents {
     beforeVariants(selector().withFlavor("server" to "dev").withBuildType("release")) { variant ->
         variant.enable = false

@@ -3,13 +3,13 @@
 증강은 Ultralytics 기본값을 그대로 쓴다 (색 증강 hsv_h 포함 — 외곽선 모델은 모든 색의 홀드를 찾아야 하므로).
 겹친 외곽선(볼륨 위 홀드)은 overlap_mask 기본값(True)으로 작은 쪽이 위에 오도록 처리된다.
 
-실행: C:\\ssafy\\ai 에서 .venv\\Scripts\\python.exe scripts\\train_detect.py
+실행: C:\\work\\ai 에서 .venv\\Scripts\\python.exe scripts\\train_detect.py
 """
 import os
 
 from ultralytics import YOLO
 
-ROOT = "C:/ssafy/ai"
+ROOT = "C:/work/ai"
 
 if __name__ == "__main__":       # 윈도우에서 데이터 로더 워커를 쓰려면 필요
     os.chdir(ROOT)               # 자동 다운로드 파일이 다른 폴더(레포 등)에 생기지 않게

@@ -1,7 +1,7 @@
 # sim — A벽 MuJoCo 장면·등반자 모델·H200 MJX
 
-다음 자세 추천의 후보 자세를 3D 물리로 판정하기 위한 MuJoCo 장면. Jira: S15P31A203-316
-좌표 정합·홀드 ID 는 [../wallmesh](../wallmesh/README.md) (S15P31A203-315).
+다음 자세 추천의 후보 자세를 3D 물리로 판정하기 위한 MuJoCo 장면. Jira: DOL-316
+좌표 정합·홀드 ID 는 [../wallmesh](../../wall-3d/wallmesh/README.md) (DOL-315).
 
 데이터·생성물(메시, xml)은 커밋하지 않는다. `<aligned>` = `analysis/incoming/1102_a벽/aligned`.
 

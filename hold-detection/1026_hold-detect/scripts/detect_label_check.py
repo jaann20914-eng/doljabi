@@ -27,7 +27,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_crop import FIELD_SPLIT, FIELD_SRC, longpath, read_image  # noqa: E402
 
-ROOT = "C:/ssafy/ai"
+ROOT = "C:/work/ai"
 DET = f"{ROOT}/datasets/detect_v1"
 OUT = f"{ROOT}/datasets/_cache/detect_check"
 R = 768                      # 겹침 계산용 래스터 긴 변

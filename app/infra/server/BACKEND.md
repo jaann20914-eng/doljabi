@@ -23,11 +23,11 @@
    - `SPRING_PROFILES_ACTIVE=dev`
    - `GOOGLE_WEB_CLIENT_ID` — Google Cloud `doljabi` 프로젝트의 웹 클라이언트 ID
    - `AI_SERVER_URL=http://<AI 서버 IP>:8000`
-   - dev 서버 전용 두 줄 (10/19 BE 요청, S15P31A203-188). prod 서버에는 넣지 않습니다.
+   - dev 서버 전용 두 줄 (10/19 BE 요청, DOL-188). prod 서버에는 넣지 않습니다.
      - `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed` — 샘플 암장 데이터(`db/seed/R__sample_gyms.sql`)도 넣습니다. BE 요청대로 한 번 넣으면 빼지 않습니다.
      - seed는 버전 없는 반복 마이그레이션(`R__`)이고 INSERT마다 `ON CONFLICT DO NOTHING`이라, 나중에 `V2` 같은 스키마 마이그레이션이 생겨도 Flyway 검사에 걸리지 않고 다시 실행돼도 안전합니다 (BE -189, 10/20). 처음에는 `V1000__sample_gyms.sql`이라 `V2`가 생기면 BE가 안 뜨는 문제가 있었습니다(-188에서 발견).
      - `DOLJABI_STORAGE_STUB=true` — S3 승인 전까지 가짜 저장소로 업로드 흐름을 시험합니다. 승인되면 이 줄을 지우고 S3 값을 채웁니다.
-2. `backend/` 코드와 `backend/Dockerfile` — 작업 브랜치 → `dev` → `master` 순서로 들어옵니다 (10/22 공용 dev 구조, S15P31A203-198). 10/23 `dev → master`(MR !54, S15P31A203-199)로 master에도 들어왔습니다.
+2. `backend/` 코드와 `backend/Dockerfile` — 작업 브랜치 → `dev` → `master` 순서로 들어옵니다 (10/22 공용 dev 구조, DOL-198). 10/23 `dev → master`(MR !54, DOL-199)로 master에도 들어왔습니다.
 
 ## 실행
 
@@ -62,9 +62,9 @@ docker compose \
   up -d --build backend
 ```
 
-## 자동 배포 (Jenkins, S15P31A203-187)
+## 자동 배포 (Jenkins, DOL-187)
 
-Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받습니다. 파이프라인은 `backend/Jenkinsfile`입니다 (S15P31A203-195).
+Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받습니다. 파이프라인은 `backend/Jenkinsfile`입니다 (DOL-195).
 - `master` 머지: 테스트 → 이미지 빌드 → 메인 서버 배포 → MM 카드 "✅ [백엔드] PROD 배포 성공" / "❌ [백엔드] PROD 배포 실패"
 - `dev` 머지: 테스트만 합니다. 실패할 때만 MM에 "❌ [백엔드] DEV 테스트 실패" 카드로 알립니다.
 - 코드를 받다가 실패하면 브랜치를 몰라서 "❌ [백엔드] 빌드 실패 (브랜치 확인 전)"으로 알립니다. Jenkins 기본 코드 받기를 끄고(`skipDefaultCheckout`) 첫 단계 Checkout에서 받기 때문에, 여기서 실패해도 알림이 갑니다 (10/23 MR !69).
@@ -81,7 +81,7 @@ Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받�
 ### 연결 방식
 
 - Jenkins 컨테이너는 서버 Docker를 `docker.sock`으로 씁니다. Jenkins가 만든 이미지와 컨테이너가 서버에 그대로 생깁니다.
-- 서버 레포 폴더(`infra/jenkins/.env`의 `DEPLOY_DIR`, 기본 `/home/ubuntu/S15P31A203`)가 Jenkins 안 `/srv/doljabi`에 읽기 전용으로 연결됩니다. 파이프라인은 그 안의 `infra/server/docker-compose.yml`과 `infra/server/.env`를 씁니다.
+- 서버 레포 폴더(`infra/jenkins/.env`의 `DEPLOY_DIR`, 기본 `/home/ubuntu/doljabi`)가 Jenkins 안 `/srv/doljabi`에 읽기 전용으로 연결됩니다. 파이프라인은 그 안의 `infra/server/docker-compose.yml`과 `infra/server/.env`를 씁니다.
 - `.env`는 서버에 하나만 있습니다. Jenkins Credentials에 복사하지 않습니다.
 - 그래서 이 폴더는 master를 따라가야 합니다. `infra/server`가 바뀌어 master에 머지되면 서버에서 `git pull` 합니다.
 - `.env`(권한 600)의 소유자 uid가 1000이어야 Jenkins(컨테이너 안 uid 1000)가 읽을 수 있습니다. 서버에서 `id -u ubuntu`로 확인합니다.
@@ -94,7 +94,7 @@ Jenkins 작업 `backend-deploy` 하나가 `dev`·`master` 머지를 둘 다 받�
 3. Jenkins에서 Pipeline 작업 `backend-deploy`를 만듭니다. 이름이 웹훅 주소가 되므로 이 이름 그대로 씁니다. 작업 하나가 dev·master를 둘 다 받습니다.
    - General: 매개변수를 **만들지 않습니다.** `gitlabSourceBranch` 매개변수를 만들면 그 기본값이 웹훅이 넘긴 브랜치를 덮어써서 늘 기본값 브랜치만 빌드됩니다 (10/23 겪음). 브랜치 이름은 GitLab 플러그인이 웹훅을 받을 때 넣어 줍니다
    - Build Triggers: "Build when a change is pushed to GitLab" → Push Events만 켭니다(Approved Merge Requests·Comments도 끔). 고급 → Allowed branches "Filter branches by name" Include에 `dev, master` (입력할 때 HTTP 500 검사 오류가 뜨면 "Allow all branches"로 둬도 됩니다. GitLab 웹훅과 Jenkinsfile이 이미 dev·master만 거릅니다). Secret token을 Generate하고 Save
-   - Definition: Pipeline script from SCM → Git, 레포 `https://lab.ssafy.com/s15-final/S15P31A203.git`, Credentials `gitlab-token`
+   - Definition: Pipeline script from SCM → Git, 레포 `https://gitlab.example.com/doljabi/doljabi.git`, Credentials `gitlab-token`
    - Branch Specifier: `origin/${gitlabSourceBranch}`, Script Path: `backend/Jenkinsfile`, **Lightweight checkout 끔** (브랜치 이름에 변수를 쓰려면 꺼야 합니다)
 4. GitLab 레포 Settings → Webhooks (Maintainer 권한 필요)
    - URL: `https://<도메인>/project/backend-deploy`
@@ -136,7 +136,7 @@ docker compose \
 - BE 컨테이너에서 `https://www.googleapis.com` 접속 HTTP 200 (`doljabi-app`으로 밖에 나갈 수 있음)
 - `postgres`·`redis`는 `doljabi-data`에만 붙어 있고 호스트 포트 바인딩 없음(`{}`)
 - BE 컨테이너 사용자 `spring` (root 아님)
-- `dev` 프로필만으로는 `db/seed`(샘플 암장)가 적용되지 않음. `application-local.yml`에만 seed 경로가 있어서, dev 서버는 `.env`의 `SPRING_FLYWAY_LOCATIONS`로 넣음 (S15P31A203-188)
+- `dev` 프로필만으로는 `db/seed`(샘플 암장)가 적용되지 않음. `application-local.yml`에만 seed 경로가 있어서, dev 서버는 `.env`의 `SPRING_FLYWAY_LOCATIONS`로 넣음 (DOL-188)
 - dev 전용 두 줄을 넣은 `.env.example` 그대로 띄움 (10/19, -188): Flyway `V1`·`V1000 sample gyms` 적용(`gym` 2행), 로그 `저장소 모드: stub`, health UP. 이후 seed가 `R__sample_gyms.sql`로 바뀜(-189)
 - 10/20 재확인 (-191, backend/dev `35e5ad0`): Flyway `V1`, 반복 마이그레이션 `sample gyms` 적용(`gym` 2행), stub, health UP. 시험용 `V2`를 추가해도 `V2`만 적용되고 BE가 정상으로 뜸, `gym` 2행 그대로(중복 없음)
 
@@ -152,7 +152,7 @@ docker compose \
 - AI 서버 보안 그룹에 메인 서버 IP를 허용한 뒤 BE → AI 서버 `:8000` 접속
 - GitLab 웹훅 Test로 `backend-deploy` 빌드가 시작되는지, `master` 머지 후 자동 배포 → `https://<도메인>/api/actuator/health` UP
 
-## 서버에서 처음 손으로 배포한 결과 (10/23, S15P31A203-199)
+## 서버에서 처음 손으로 배포한 결과 (10/23, DOL-199)
 
 `dev → master`(MR !54)로 master에 BE 코드를 넣은 뒤, 서버 레포를 master로 pull 하고 위 "실행" 절차대로 띄웠습니다.
 
@@ -161,22 +161,22 @@ docker compose \
 | `.env` | `.env.example`에서 만든 파일에 `GOOGLE_WEB_CLIENT_ID`(Jira -115)만 채움. `AI_SERVER_URL`은 AI 서버가 생길 때까지 비워 둠. 권한 `600`, 소유자 uid `1000` |
 | 이미지 빌드 | `doljabi-backend:latest` 약 87초 (Gradle 의존성 27초, bootJar 35초) |
 | 컨테이너 | `backend`·`postgres`·`redis` 모두 `healthy`, BE는 `127.0.0.1:8080`에만 열림 |
-| health | `http://127.0.0.1:8080/api/actuator/health`와 `https://k15a203.p.ssafy.io/api/actuator/health` 모두 `UP` |
+| health | `http://127.0.0.1:8080/api/actuator/health`와 `https://doljabi.example.com/api/actuator/health` 모두 `UP` |
 | 로그 | 프로필 `dev`, Flyway `V1 init`·반복 마이그레이션 `sample gyms` 적용, `저장소 모드: stub`, 약 12초 만에 기동 |
-| DB 계정 | `pg_stat_activity`에서 BE 연결은 앱 계정 `doljabi`(10개, 커넥션 풀). 관리자 `postgres`는 확인용 psql 1개뿐 (S15P31A203-71 조건 4) |
+| DB 계정 | `pg_stat_activity`에서 BE 연결은 앱 계정 `doljabi`(10개, 커넥션 풀). 관리자 `postgres`는 확인용 psql 1개뿐 (DOL-71 조건 4) |
 | 샘플 데이터 | `gym` 2행 |
 | 외부 차단 | PC에서 8080 접속 `False` |
 
 - AI 서버 주소가 비어 있어도 BE는 뜹니다. BE 설정에 필수 값 검사가 없어서, 빈 값이면 해당 기능(로그인 토큰 검사·AI 분석 요청)을 쓸 때만 실패합니다.
 
-## Jenkins 자동 배포 서버 확인 (10/23, S15P31A203-195)
+## Jenkins 자동 배포 서버 확인 (10/23, DOL-195)
 
 | 확인 | 결과 |
 |---|---|
 | Jenkins 작업 `backend-deploy`, GitLab 웹훅 | 웹훅 Test → HTTP 200, Jenkins 빌드 생성 |
 | 처음 겪은 문제 | 작업 매개변수 `gitlabSourceBranch`(기본값 `master`) 때문에 dev 웹훅이 와도 master 를 빌드해 BE 를 다시 배포함 (같은 코드라 서버 영향 없음) → 매개변수를 지우고 해결 |
 | dev | 웹훅 Test → 테스트만 하고 성공, MM 알림 없음 (설계대로) |
-| master | 실제 머지(MR !58) → 테스트·이미지 빌드·배포 성공, MM 알림, 뒤이어 `https://k15a203.p.ssafy.io/api/actuator/health` UP |
+| master | 실제 머지(MR !58) → 테스트·이미지 빌드·배포 성공, MM 알림, 뒤이어 `https://doljabi.example.com/api/actuator/health` UP |
 | 건너뛰기 | `backend/` 가 안 바뀐 머지(MR !60)에서 콘솔에 "안 함", 알림 없음 |
 | 코드 받기 실패 | 다시 실행(Replay)에서 코드 받기가 실패했는데 "❌ DEV 백엔드 테스트 실패" 카드가 안 옴. post 가 작업 폴더 없이 돌아서였음 → `skipDefaultCheckout` + Checkout 단계로 고침 (MR !69). 실패 카드와 마지막 로그는 임시 작업 `alert-test`(같은 알림 코드)로 확인하고 작업은 지움 |
 | 파트 표시 | MR !70 master 머지 → `backend/Jenkinsfile` 만 바뀌어 같은 코드로 다시 배포, "✅ [백엔드] PROD 배포 성공", health UP |

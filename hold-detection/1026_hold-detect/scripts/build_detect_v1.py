@@ -15,15 +15,15 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 
 SOURCES = {
-    "v2": "C:/ssafy/ai/datasets/orackgarock_v2",
-    "ascent": "C:/ssafy/ai/datasets/ascent-spraywall",
+    "v2": "C:/work/ai/datasets/orackgarock_v2",
+    "ascent": "C:/work/ai/datasets/ascent-spraywall",
 }
 CLASS_MAP = {
     "v2": {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1},   # Crimp Jug Pinch Poket Sloper -> hold, Volum -> volume
     "ascent": {0: 0, 1: 1},                        # hold, volume
 }
-PLAN = "C:/ssafy/ai/datasets/_cache/dedup/split_plan.csv"
-OUT = "C:/ssafy/ai/datasets/detect_v1"
+PLAN = "C:/work/ai/datasets/_cache/dedup/split_plan.csv"
+OUT = "C:/work/ai/datasets/detect_v1"
 
 
 def longpath(p):

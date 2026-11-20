@@ -9,7 +9,7 @@
 - 검증 조각 5개 (나눔표 v6 fold). 조각이 끝날 때마다 folds/에 저장, 같은 명령을 다시 돌리면 끝난 조각은 건너뜀
 
 결과: out/train13/<set>_<hold|bone>_s<seed>/ oof_pred.npz (그 창 묶음 순서, idx = front_trainval 번호), fold_log.csv, score.txt
-실행: C:\\ssafy\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_hold.py --set human16 --hold on --seed 0
+실행: C:\\work\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_hold.py --set human16 --hold on --seed 0
 """
 import argparse
 import os

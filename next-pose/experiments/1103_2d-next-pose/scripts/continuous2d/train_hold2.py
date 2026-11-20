@@ -11,7 +11,7 @@
 - 조각마다 가장 좋던 상태로 **학습 창 오차**(뒤집기·dropout 없이)도 잼 → 학습 창과 검증 창 차이 = 얼마나 학습 데이터에만 맞았나
 
 결과: out/train13b/<feat>_<arch>_s<seed>/ oof_pred.npz, fold_log.csv, score.txt (조각마다 학습 창·검증 창 오차)
-실행: C:\\ssafy\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_hold2.py --feat wide --arch set --seed 0
+실행: C:\\work\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\train_hold2.py --feat wide --arch set --seed 0
 """
 import argparse
 import sys

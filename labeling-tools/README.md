@@ -37,10 +37,10 @@
 
 | 서버 | 쓰는 도구 | 실행 (ROOT 에서) |
 | --- | --- | --- |
-| 홀드 라벨러 서버 | hold_labeler, hold_reviewer(`/review`), hold_notes(`/notes`) | `python scripts/hold_labeler.py --port 8766` ([1027/scripts](../1027/scripts)) |
-| 전파 검수 서버 | propagate_review | `python scripts/propagate_review.py --port 8767` ([1027/scripts](../1027/scripts)) |
-| 동작 라벨러 서버 | kf_labeler, seq_labeler | `python -X utf8 scripts/seq_labeler_server.py --port 8772` ([1103/scripts](../1103/scripts)) |
-| 3D 편집 서버 | outline_tool(`/`), problem_viewer3d(`/3d`), match_tool(`/match`), paint·compare3d·grips4(`/tripo/…`) | `python -X utf8 scripts/mesh3d/outline_server.py --port 8776` ([1112/scripts/mesh3d](../1112/scripts/mesh3d)) |
+| 홀드 라벨러 서버 | hold_labeler, hold_reviewer(`/review`), hold_notes(`/notes`) | `python scripts/hold_labeler.py --port 8766` ([1027/scripts](../hold-detection/1027_label-propagation/scripts)) |
+| 전파 검수 서버 | propagate_review | `python scripts/propagate_review.py --port 8767` ([1027/scripts](../hold-detection/1027_label-propagation/scripts)) |
+| 동작 라벨러 서버 | kf_labeler, seq_labeler | `python -X utf8 scripts/seq_labeler_server.py --port 8772` ([1103/scripts](../wall-3d/1103_wall-3d-pipeline/scripts)) |
+| 3D 편집 서버 | outline_tool(`/`), problem_viewer3d(`/3d`), match_tool(`/match`), paint·compare3d·grips4(`/tripo/…`) | `python -X utf8 scripts/mesh3d/outline_server.py --port 8776` ([1112/scripts/mesh3d](../physics-sim/1112_sim-wall4-v2/scripts/mesh3d)) |
 | 없음 (파일 하나) | image-notes, expert_quiz, edges_quiz, 힘 방향 화면, 3D 보기 | 브라우저로 바로 열기. 힘 방향·3D 보기는 생성 스크립트가 데이터를 넣은 판을 만듦 |
 
 ---
@@ -94,7 +94,7 @@ image-notes 로 받은 노트 HTML 을 열면 메모 점이 사진 위에 번호
 ## 2. 힘 방향 라벨링
 
 템플릿(`*_template.html`)에 생성 스크립트가 문제 사진·홀드 데이터를 넣어 HTML 한 장을 만듭니다.
-데이터가 든 완성판은 [1028/viewers](../1028/viewers), [1029/viewers](../1029/viewers), [1111/tools](../1111/tools) 에 있습니다.
+데이터가 든 완성판은 [1028/viewers](../hold-detection/1028_force-direction/viewers), [1029/viewers](../hold-detection/1029_force-direction-3d/viewers), [1111/tools](../physics-sim/1111_problem-editor-gravity/tools) 에 있습니다.
 
 <a id="force_outline"></a>
 ### 외곽선 힘 방향 (기본 · 단계 계수)

@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// SET-004 홀드 선택. 자리 표시 화면 (S15P31A203-111), 범위 미정
+// SET-004 홀드 선택. 자리 표시 화면 (DOL-111), 범위 미정
 @Composable
 fun HoldSelectScreen(
     onDoneClick: () -> Unit,

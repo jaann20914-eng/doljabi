@@ -1,4 +1,4 @@
-"""Were the rules chosen on test v2 the ones a validation set would have chosen? (11/13, S15P31A203-461)
+"""Were the rules chosen on test v2 the ones a validation set would have chosen? (11/13, DOL-461)
 
 There was no validation set, so from 11/09 on the post-processing rules and the number of hypotheses were picked by
 looking at test v2 (437 says so). The weights never saw the test, but the choice of rules may be fitted to its 575

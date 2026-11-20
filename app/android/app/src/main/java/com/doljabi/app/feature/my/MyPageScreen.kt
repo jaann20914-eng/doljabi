@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// MY-001 마이페이지. 자리 표시 화면 (S15P31A203-111), 실제 화면은 S15P31A203-117 에서 만든다
+// MY-001 마이페이지. 자리 표시 화면 (DOL-111), 실제 화면은 DOL-117 에서 만든다
 @Composable
 fun MyPageScreen(
     onLogoutClick: () -> Unit,

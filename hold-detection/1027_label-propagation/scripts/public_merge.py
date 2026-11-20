@@ -1,6 +1,6 @@
 """공개 홀드 데이터 3종을 우리 형식(COCO, guide v3 속성 이름) 하나로 모아 검토 페이지(/review 의 "공개 데이터")에서 고치게 한다.
-  C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe scripts/public_merge.py            # 모으기 -> data/public/merged/
-  C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe scripts/public_merge.py --collect  # 검토본 합치기 -> data/labels/public_reviewed.json
+  C:/Users/user/miniforge3/envs/computer_vision/python.exe scripts/public_merge.py            # 모으기 -> data/public/merged/
+  C:/Users/user/miniforge3/envs/computer_vision/python.exe scripts/public_merge.py --collect  # 검토본 합치기 -> data/labels/public_reviewed.json
 - Kaggle tomasslama 사람 라벨 19장: 폴리곤 hold/volume. 유형 없음 -> hold 는 제안 없음, volume 은 제안 volume.
 - PanClimb: 폴리곤 12클래스. train 은 원본 110장 x 밝기 증강 3 이라 원본마다 첫 사본만. jib -> chip, tape 는 홀드가 아니라 뺌,
   ledge·undercling·sidepull·downhold 는 우리 유형과 1:1 이 아니라 제안 없음(원본 라벨은 src_label 에 남김).

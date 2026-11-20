@@ -6,7 +6,7 @@ usage() {
 사용: render-systemd.sh <repo_root> <run_user> <backup_dir> <output_dir>
 
 예:
-  render-systemd.sh /home/ubuntu/S15P31A203 ubuntu /home/ubuntu/backups/postgres /tmp/doljabi-systemd
+  render-systemd.sh /home/ubuntu/doljabi ubuntu /home/ubuntu/backups/postgres /tmp/doljabi-systemd
 EOF
   exit 2
 }

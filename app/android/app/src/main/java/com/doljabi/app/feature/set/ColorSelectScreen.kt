@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// SET-003 문제 색 선택. 자리 표시 화면 (S15P31A203-111), 실제 화면은 S15P31A203-130 에서 만든다
+// SET-003 문제 색 선택. 자리 표시 화면 (DOL-111), 실제 화면은 DOL-130 에서 만든다
 @Composable
 fun ColorSelectScreen(
     onNextClick: () -> Unit,

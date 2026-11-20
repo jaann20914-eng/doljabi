@@ -6,7 +6,7 @@
 - 쓸 라이브러리: CameraX, LiteRT(TFLite), MediaPipe, Media3, Retrofit, Room, WorkManager (필요할 때 추가)
 - 브랜치: 작업 브랜치 → `dev` (모든 파트 개발 통합, 머지하면 dev 앱 빌드) → `master` (머지하면 배포용 APK 빌드). 10/22 공용 `dev` 로 바뀜, 루트 `CLAUDE.md` §2
 
-## 기본값 (S15P31A203-108, 10/20)
+## 기본값 (DOL-108, 10/20)
 
 | 항목 | 값 |
 | --- | --- |
@@ -18,7 +18,7 @@
 | JDK | Gradle 이 JDK 25 로 돌아요 (`gradle/gradle-daemon-jvm.properties`). Android Studio 에 들어 있는 JDK 가 25 예요 |
 | DI | Hilt. `DoljabiApplication`, `MainActivity` 에 이미 붙어 있어요 |
 | 코드 모양 | ktlint 1.8.0 + Compose 규칙 [compose-rules](https://mrmans0n.github.io/compose-rules/) 0.6.6 (Spotless 로 실행). 규칙은 `.editorconfig` (android_studio 스타일) |
-| 디자인 토큰 · 테마 | `core/designsystem/theme/DesignTokens.kt` (색 · 간격 · 모서리 · 글자 크기 · 그림자 · 선). 라이트 테마 하나, 다크 모드 · dynamic color 안 씀 (S15P31A203-86) |
+| 디자인 토큰 · 테마 | `core/designsystem/theme/DesignTokens.kt` (색 · 간격 · 모서리 · 글자 크기 · 그림자 · 선). 라이트 테마 하나, 다크 모드 · dynamic color 안 씀 (DOL-86) |
 | 글꼴 | Noto Sans KR 400 · 500 · 700 · 900 을 `res/font` 에 넣음. 한글 11,172자 + 영문 · 기호만 남겨 굵기당 약 2.5MB. 라이선스 `licenses/NotoSansKR-OFL.txt` (SIL OFL 1.1) |
 
 Android Studio 는 **Rabbit 1 (2026.2.1) 이상**을 써요. 더 낮으면 AGP 9.4 프로젝트를 못 열 수 있어요.
@@ -45,7 +45,7 @@ bash scripts/commit-gate.sh    # 위 검사를 한 번에 (커밋 전 자동 실
 
 Windows cmd·PowerShell 에서는 `gradlew.bat` 을 써요.
 
-## 폴더 구조 (단일 모듈 · 폴더로 나누기, S15P31A203-196)
+## 폴더 구조 (단일 모듈 · 폴더로 나누기, DOL-196)
 
 Gradle 모듈은 `app` 하나예요. 멀티 모듈(`:core:*`, `:feature:*`)로 나누지 않고 패키지(폴더)로만 나눠요.
 
@@ -53,11 +53,11 @@ Gradle 모듈은 `app` 하나예요. 멀티 모듈(`:core:*`, `:feature:*`)로 �
 app/src/main/java/com/doljabi/app/
 ├─ DoljabiApplication.kt        Hilt 시작점
 ├─ MainActivity.kt              화면을 띄우는 곳 (NavHost 만 부름)
-├─ navigation/                  라우트 정의 · NavHost · 하단 탭 (S15P31A203-111)
+├─ navigation/                  라우트 정의 · NavHost · 하단 탭 (DOL-111)
 ├─ core/                        여러 기능이 같이 쓰는 것
 │  ├─ designsystem/
-│  │  ├─ theme/                 색 · 글자 · 모양 · 간격 토큰 (S15P31A203-82)
-│  │  └─ component/             공통 UI: 버튼 · 칩 · 시트 · 팝업 · 토스트 · 상단바 · 탭바 (S15P31A203-86)
+│  │  ├─ theme/                 색 · 글자 · 모양 · 간격 토큰 (DOL-82)
+│  │  └─ component/             공통 UI: 버튼 · 칩 · 시트 · 팝업 · 토스트 · 상단바 · 탭바 (DOL-86)
 │  ├─ network/                  Retrofit · OkHttp 설정
 │  │  ├─ api/                   서버 API 인터페이스. 도메인별 파일 (AuthApi, ProblemApi …)
 │  │  └─ dto/                   서버 요청 · 응답 모양 그대로
@@ -73,7 +73,7 @@ app/src/main/java/com/doljabi/app/
 - 기능 폴더는 스크린 ID 앞부분(SPL, LGN, ONB, HOM, SET, PRB, CLM, FDB, ARC, BDY, HIP, MY)을 소문자로 써요. 와이어프레임 · Jira 와 이름이 같아서 찾기 쉬워요.
 - 한 기능에서만 쓰는 컴포넌트는 그 기능 폴더 안에 두고, 두 기능 이상이 쓰게 되면 `core/designsystem/component/` 로 옮겨요.
 - `feature` 끼리는 서로 import 하지 않아요. 다른 화면으로 가는 건 `navigation/` 이 맡아요.
-- 지금 있는 `feature/home/HomeScreen.kt` (자리 표시용)는 화면 이동 작업(S15P31A203-111)에서 `feature/hom/` 으로 옮겨요.
+- 지금 있는 `feature/home/HomeScreen.kt` (자리 표시용)는 화면 이동 작업(DOL-111)에서 `feature/hom/` 으로 옮겨요.
 
 ## 화면 규칙
 
@@ -160,7 +160,7 @@ Android Studio 에서 저장할 때 자동 정리를 켜요 (Prettier 의 format
 
 Android Studio 의 정리 규칙도 `.editorconfig` 를 읽어서 ktlint 와 결과가 같아요. 그래도 커밋 전에는 `spotlessApply` 가 기준이에요.
 
-## 서명 (S15P31A203-109)
+## 서명 (DOL-109)
 
 `android/local.properties` 에 아래 값을 넣어요. 이 파일은 커밋되지 않고, Jenkins 는 같은 이름의 환경변수를 읽어요 (`infra/SECRETS.md` §3).
 경로는 `/` 로 써요 (`\` 를 쓰면 `\\` 로 두 번 써야 해요).
@@ -183,7 +183,7 @@ KEY_PASSWORD=
 - 확인: `./gradlew signingReport` 의 debug SHA1 이 공용 debug 키 지문(인프라 세팅 가이드 0-4 표)과 같으면 돼요.
 - 다른 키로 서명된 앱이 폰에 깔려 있으면 서명이 달라서 한 번 지우고 다시 깔아야 해요.
 
-## 빌드 변형 (S15P31A203-110)
+## 빌드 변형 (DOL-110)
 
 접속할 서버(dev/prod)와 빌드 방식(debug/release)을 곱한 것 중 세 가지를 써요. Android Studio 는 왼쪽 아래 **Build Variants** 창에서 골라요 (기본 `devDebug`).
 
@@ -198,7 +198,7 @@ KEY_PASSWORD=
 | 서버 | 패키지 | 앱 이름 | 서버 주소 (`BuildConfig.API_BASE_URL`) |
 | --- | --- | --- | --- |
 | dev | `com.doljabi.app.dev` | Doljabi dev | `local.properties` 의 `DEV_API_BASE_URL`. 없으면 `http://10.0.2.2:8080/` (에뮬레이터에서 이 PC 의 BE) |
-| prod | `com.doljabi.app` | Doljabi | 메인 서버 `https://k15a203.p.ssafy.io/` (S15P31A203-202) |
+| prod | `com.doljabi.app` | Doljabi | 메인 서버 `https://doljabi.example.com/` (DOL-202) |
 
 | 빌드 방식 | 서명 | `http://` |
 | --- | --- | --- |
@@ -209,10 +209,10 @@ KEY_PASSWORD=
 - 실제 폰에서 이 PC 의 BE 에 붙으려면 `local.properties` 에 `DEV_API_BASE_URL=http://<이 PC 의 IP>:8080/` 처럼 넣어요 (같은 와이파이). 터널을 쓰면 그 주소를 넣어요.
 - dev 와 prod 는 패키지가 달라서 한 폰에 나란히 깔려요. Google 로그인도 패키지마다 Android OAuth 클라이언트가 따로 있어야 해요.
 
-## APK 자동 빌드 (S15P31A203-194)
+## APK 자동 빌드 (DOL-194)
 
 `master` 에 머지되면 Jenkins 가 배포용 APK 를 만들어요. `android/` 가 바뀌었을 때만 만들어요. 파이프라인은 `Jenkinsfile` (인프라 소유)이에요.
-`dev` 에 머지되면 dev 앱(`devDebug`, `com.doljabi.app.dev`)을 만들어요. 서버의 Jenkins 작업은 S15P31A203-195 에서 만들어요.
+`dev` 에 머지되면 dev 앱(`devDebug`, `com.doljabi.app.dev`)을 만들어요. 서버의 Jenkins 작업은 DOL-195 에서 만들어요.
 
 ```text
 master 머지 → Jenkins: 테스트 → prodRelease APK (release 키 서명, versionCode = Jenkins 빌드 번호)
@@ -231,8 +231,8 @@ Jira 키트를 설치했으면 `android/` 를 바꾼 커밋 전에 `scripts/comm
 
 ## 아직 안 한 것
 
-- ✅ prod 서버 주소: `https://k15a203.p.ssafy.io/` (S15P31A203-202, 10/24)
-- ✅ `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (S15P31A203-110, 10/21)
-- ✅ 화면 이동 (Navigation): S15P31A203-111 (10/23)
-- ✅ ktlint Compose 규칙: S15P31A203-197 (10/23)
-- ✅ APK 자동 빌드 서버 적용 (Jenkins 작업·웹훅): 인프라 (S15P31A203-195, 10/23)
+- ✅ prod 서버 주소: `https://doljabi.example.com/` (DOL-202, 10/24)
+- ✅ `com.doljabi.app.dev` Google OAuth Android 클라이언트 등록: 인프라 (DOL-110, 10/21)
+- ✅ 화면 이동 (Navigation): DOL-111 (10/23)
+- ✅ ktlint Compose 규칙: DOL-197 (10/23)
+- ✅ APK 자동 빌드 서버 적용 (Jenkins 작업·웹훅): 인프라 (DOL-195, 10/23)

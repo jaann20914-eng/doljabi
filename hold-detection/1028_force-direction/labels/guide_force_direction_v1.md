@@ -118,7 +118,7 @@
 
 ## 5. 작업 순서 (새 문제 하나)
 
-Python: `C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe` (아래에서는 `python`). 스크립트는 `scripts/force_dir/`.
+Python: `C:/Users/user/miniforge3/envs/computer_vision/python.exe` (아래에서는 `python`). 스크립트는 `scripts/force_dir/`.
 
 1. **라벨:** 홀드 라벨링 페이지(`scripts/hold_labeler.py` 서버의 `/` 또는 `/notes`)로 외곽선과 유형을 정하고, 그 문제 홀드만 COCO JSON 으로 저장해요.
    - 예) `1026암장/5/보라홀드문제.json`

@@ -7,7 +7,7 @@
 - 숫자마다 학습 창 평균·표준편차로 표준화한 뒤 거리 (모델 입력과 같은 방식)
 
 결과: out/train13/fingerprint.txt
-실행: C:\\ssafy\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\hold_fingerprint.py
+실행: C:\\work\\ai\\.venv\\Scripts\\python.exe scripts\\continuous2d\\hold_fingerprint.py
 """
 import sys
 from pathlib import Path

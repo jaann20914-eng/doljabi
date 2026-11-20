@@ -29,8 +29,8 @@ import torch
 import torchvision
 from PIL import Image
 
-CROPS = "C:/ssafy/ai/datasets/_cache/crops"
-OUT = "C:/ssafy/ai/datasets/_cache/type_diag"
+CROPS = "C:/work/ai/datasets/_cache/crops"
+OUT = "C:/work/ai/datasets/_cache/type_diag"
 SIX = ["jug", "crimp", "sloper", "pinch", "pocket", "chip"]
 NAME6 = {"jug": "jug", "jugs": "jug", "crimp": "crimp", "sloper": "sloper", "pinch": "pinch",
          "pocket": "pocket", "poket": "pocket", "jib": "chip", "chip": "chip"}

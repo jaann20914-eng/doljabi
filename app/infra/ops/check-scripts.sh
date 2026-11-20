@@ -15,13 +15,13 @@ for script in \
 done
 
 bash "$script_dir/render-systemd.sh" \
-  /home/ubuntu/S15P31A203 \
+  /home/ubuntu/doljabi \
   ubuntu \
   /home/ubuntu/backups/postgres \
   "$tmp_dir/systemd" >/dev/null
 
 grep -q '^User=ubuntu$' "$tmp_dir/systemd/doljabi-postgres-backup.service"
-grep -q '^WorkingDirectory=/home/ubuntu/S15P31A203$' "$tmp_dir/systemd/doljabi-postgres-backup.service"
+grep -q '^WorkingDirectory=/home/ubuntu/doljabi$' "$tmp_dir/systemd/doljabi-postgres-backup.service"
 grep -q '^ReadWritePaths=/home/ubuntu/backups/postgres$' "$tmp_dir/systemd/doljabi-postgres-backup.service"
 grep -q '^OnCalendar=.*Asia/Seoul$' "$tmp_dir/systemd/doljabi-postgres-backup.timer"
 

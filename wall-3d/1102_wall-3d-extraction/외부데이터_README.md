@@ -31,7 +31,7 @@ Dear Dr. Yan,
 I would like to request access to the CIMI4D and AscendMotion datasets.
 
 - Title / Name: <직함 / 이름>
-- Organization: <소속, 예: Samsung SW Academy For Youth (SSAFY)>
+- Organization: <소속, 예: 소속 기관>
 - Country: Republic of Korea
 - Purpose: Non-commercial academic project on next-move / pose recommendation
   for indoor bouldering. We plan to use the registered wall scenes and climber

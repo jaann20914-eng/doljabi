@@ -6,7 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// LDB-001 랭킹. 자리 표시 화면 (S15P31A203-111), 범위 2차
+// LDB-001 랭킹. 자리 표시 화면 (DOL-111), 범위 2차
 @Composable
 fun RankingScreen(onMyClick: () -> Unit, modifier: Modifier = Modifier) {
     PlaceholderScreen(

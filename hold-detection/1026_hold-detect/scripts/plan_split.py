@@ -16,14 +16,14 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 
 SOURCES = {
-    "v2": "C:/ssafy/ai/datasets/orackgarock_v2",
-    "ascent": "C:/ssafy/ai/datasets/ascent-spraywall",
+    "v2": "C:/work/ai/datasets/orackgarock_v2",
+    "ascent": "C:/work/ai/datasets/ascent-spraywall",
 }
 CLASS_MAP = {  # 원래 클래스 번호 -> 0 hold / 1 volume
     "v2": {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1},   # Crimp Jug Pinch Poket Sloper -> hold, Volum -> volume
     "ascent": {0: 0, 1: 1},                        # hold, volume
 }
-CACHE = "C:/ssafy/ai/datasets/_cache/dedup"
+CACHE = "C:/work/ai/datasets/_cache/dedup"
 SAME = 0.97
 EXACT = 0.99
 VALID_TARGET = 100

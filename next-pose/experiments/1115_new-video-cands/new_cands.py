@@ -1,5 +1,5 @@
 """Next-stance candidates for new videos of the 3D-modelled wall (A1102 red / blue), in the hand-off format of the
-physics simulation (11/15, S15P31A203-470). Nothing is trained: the nets of final_eval.py (holds = all) are read.
+physics simulation (11/15, DOL-470). Nothing is trained: the nets of final_eval.py (holds = all) are read.
 
 Stages (run from a folder of its own, here Desktop/label-pose-20261106/run/new1115; R = <repo>, AL = the aligned
 folder of the wall: holds_3d.json, ortho_p0/1.jpg + .npz):

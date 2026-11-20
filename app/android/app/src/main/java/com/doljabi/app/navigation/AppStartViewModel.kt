@@ -55,7 +55,7 @@ class AppStartViewModel @Inject constructor(
         }
     }
 
-    // 로그아웃: 서버 · 기기의 토큰을 지운다. 마이페이지 작업(S15P31A203-117)에서 MY 화면 ViewModel 로 옮긴다
+    // 로그아웃: 서버 · 기기의 토큰을 지운다. 마이페이지 작업(DOL-117)에서 MY 화면 ViewModel 로 옮긴다
     fun logout() {
         viewModelScope.launch { authRepository.logout() }
     }

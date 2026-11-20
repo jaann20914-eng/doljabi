@@ -1,4 +1,4 @@
-"""Recall at 3 / 5 / 10 against the next three stances, and wall / air candidates that count (11/13, S15P31A203-470).
+"""Recall at 3 / 5 / 10 against the next three stances, and wall / air candidates that count (11/13, DOL-470).
 
 The user's yardstick (11/13), fixed before any number was computed with it:
   a row is right at k when one of the first k candidates is the move the climber made next, the one after it, or

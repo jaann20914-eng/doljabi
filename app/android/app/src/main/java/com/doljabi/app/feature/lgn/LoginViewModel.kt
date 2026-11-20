@@ -84,7 +84,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    // 동의하고 계속. 카메라 권한 요청은 S15P31A203-121 에서 이 뒤에 붙인다
+    // 동의하고 계속. 카메라 권한 요청은 DOL-121 에서 이 뒤에 붙인다
     fun onConsentAgreeClick() {
         val sheet = _uiState.value.consentSheet ?: return
         if (sheet.isSaving || !sheet.agreement.requiredAgreed) return

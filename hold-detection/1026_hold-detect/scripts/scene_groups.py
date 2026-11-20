@@ -35,10 +35,10 @@ import cv2
 import numpy as np
 import torch
 
-DATASETS = "C:/ssafy/ai/datasets"
+DATASETS = "C:/work/ai/datasets"
 OPEN = {"v2": "orackgarock_v2", "orack": "orackgarock", "cai": "climbing-ai-dataset",
         "cseg": "climbing-segmentation", "test1": "test-1"}
-OUT = "C:/ssafy/ai/datasets/_cache/scene"
+OUT = "C:/work/ai/datasets/_cache/scene"
 INLIERS = 20
 NN_SIM, VOTES, TOP = 0.90, 10, 5
 

@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// FDB-002 다음 자세 분석 대기. 자리 표시 화면 (S15P31A203-111), 실제 화면은 S15P31A203-138 에서 만든다
+// FDB-002 다음 자세 분석 대기. 자리 표시 화면 (DOL-111), 실제 화면은 DOL-138 에서 만든다
 @Composable
 fun AnalyzingScreen(
     onAnalysisComplete: () -> Unit,

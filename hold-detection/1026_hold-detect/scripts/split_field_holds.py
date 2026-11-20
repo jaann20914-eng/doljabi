@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.stdout.reconfigure(encoding="utf-8")
 
 SRC = "H:/내 드라이브/돌잡이_영상/07_팀원간공유자료/01_1026암장홀드라벨링지원정리"
-CACHE = "C:/ssafy/ai/datasets/_cache/field1026"
+CACHE = "C:/work/ai/datasets/_cache/field1026"
 # 벽 분할 B안 (11/04 확정): 테스트 = 갈색띠 벽 + 분홍노랑 벽, 개발 = 탑 + 번호표 벽
 TEST_STRUCTS = {"band", "pink"}
 DEV_STRUCTS = {"tower", "number"}

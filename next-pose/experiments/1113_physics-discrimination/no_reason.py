@@ -1,4 +1,4 @@
-"""Page to tag the reason of every card judged "no" in the precision review (11/13, S15P31A203-441).
+"""Page to tag the reason of every card judged "no" in the precision review (11/13, DOL-441).
 
 The labels of 437 only say ok / meh / no. "no" mixes moves the physics could reject (out of reach, cannot stay on) with
 dabs (the limb lands on a hold of another problem: neither the candidate model nor the physics knows those holds), so

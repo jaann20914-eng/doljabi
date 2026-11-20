@@ -1,4 +1,4 @@
-"""What does training lose by dropping the 39 videos whose problem could not be checked? (11/13, S15P31A203-469)
+"""What does training lose by dropping the 39 videos whose problem could not be checked? (11/13, DOL-469)
 
 train_dropped.txt holds 39 labeled videos without problem-hold clicks (the camera moved, or no frames here): an overlap
 with a test problem cannot be ruled out, so knn.load leaves them out of training. Before working to get them back

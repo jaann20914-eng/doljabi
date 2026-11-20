@@ -30,14 +30,14 @@
 | 프로그램 | 받는 곳 | 비고 |
 |---|---|---|
 | Python 환경 | conda env (`computer_vision`) | `pip install open3d trimesh opencv-python scipy matplotlib pillow torch torchvision` |
-| COLMAP 4.x **CUDA 빌드** | github.com/colmap/colmap/releases → `colmap-x64-windows-cuda.zip` | 풀어서 `C:/Users/SSAFY/tools/colmap/`. 다른 경로면 `export COLMAP=<경로>/COLMAP.bat` |
+| COLMAP 4.x **CUDA 빌드** | github.com/colmap/colmap/releases → `colmap-x64-windows-cuda.zip` | 풀어서 `C:/Users/user/tools/colmap/`. 다른 경로면 `export COLMAP=<경로>/COLMAP.bat` |
 | ffmpeg | `winget install Gyan.FFmpeg` | 영상 프레임 뽑기 |
-| Blender 5.x | download.blender.org (zip, 설치 없이 사용) | 풀어서 `C:/Users/SSAFY/tools/blender-5.2.3-windows-x64/` |
+| Blender 5.x | download.blender.org (zip, 설치 없이 사용) | 풀어서 `C:/Users/user/tools/blender-5.2.3-windows-x64/` |
 | 홀드 검출 모델 | 이 저장소 `weights/holdvol_maskrcnn.pt` | 코드 `scripts/holdvol_maskrcnn.py` |
 
 **명령은 모두 저장소 맨 위 폴더(`지원_ai실험/`)에서** 실행한다. 아래 예시는 공통 변수를 쓴다.
 ```bash
-PY=C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe
+PY=C:/Users/user/miniforge3/envs/computer_vision/python.exe
 S=scripts/mesh3d
 W=out/mesh3d/wall_1102          # 이번 벽의 작업 폴더 (벽마다 새 이름)
 ```
@@ -184,7 +184,7 @@ $PY $S/export_wall_cm.py --mesh $W/wall_mesh.ply --sparse-txt $W/colmap_photo/sp
     --tris 300000 --flatten --panels --out $W/blender/wall_cm_panels_300k.ply
 $PY $S/export_wall_cm.py --mesh $W/wall_mesh.ply --sparse-txt $W/colmap_photo/sparse_txt --cm-per-unit 45.1 \
     --tris 300000 --out $W/blender/wall_cm_300k.ply                       # 비교용 원본
-"C:/Users/SSAFY/tools/blender-5.2.3-windows-x64/blender.exe" --background --python $S/blender_setup.py -- \
+"C:/Users/user/tools/blender-5.2.3-windows-x64/blender.exe" --background --python $S/blender_setup.py -- \
     "$(pwd -W)/$W/blender/wall_edit.blend" "$(pwd -W)/$W/blender/wall_cm_panels_300k.ply" "$(pwd -W)/$W/blender/wall_cm_300k.ply"
 ```
 - 좌표를 **cm·벽 기준**으로 바꾼다. x = 벽 앞에서 본 오른쪽, y = 위, z = 벽 밖이다. Blender 화면 숫자가 실제 cm가 된다.
@@ -196,7 +196,7 @@ $PY $S/export_wall_cm.py --mesh $W/wall_mesh.ply --sparse-txt $W/colmap_photo/sp
 - `wall_edit.blend`는 두 메시가 cm 단위로 미리 불러와진 파일이다. 같은 폴더에 아래 내용의 `Blender로_열기.bat`을 만들어 두면 더블클릭으로 열린다.
   ```bat
   @echo off
-  start "" "C:\Users\SSAFY\tools\blender-5.2.3-windows-x64\blender.exe" "%~dp0wall_edit.blend"
+  start "" "C:\Users\user\tools\blender-5.2.3-windows-x64\blender.exe" "%~dp0wall_edit.blend"
   ```
 
 ## 10-A. 브라우저 편집기로 다듬기 `[사람]` (Blender가 어려우면 이쪽)

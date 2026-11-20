@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 // 토큰은 앱 전용 저장소(DataStore)에 둔다. 다른 앱은 읽지 못하고, 백업에서도 뺐다
-// (res/xml/data_extraction_rules.xml). 암호화는 하지 않는다 (S15P31A203-200 결정)
+// (res/xml/data_extraction_rules.xml). 암호화는 하지 않는다 (DOL-200 결정)
 private val Context.authDataStore: DataStore<Preferences> by preferencesDataStore(name = "auth")
 
 @Singleton

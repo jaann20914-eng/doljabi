@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eval_detect_field as ed  # noqa: E402
 from make_crop import longpath  # noqa: E402
 
-ROOT = "C:/ssafy/ai"
+ROOT = "C:/work/ai"
 CLS = ["hold", "volume", "tape"]
 CONF, IOU_T = 0.25, 0.5
 SIZE_BINS = [(0, 24), (24, 48), (48, 96), (96, 1e9)]       # 정답 홀드 sqrt(넓이), 긴 변 1920 기준 px

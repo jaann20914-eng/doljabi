@@ -1,5 +1,5 @@
 """옮긴 라벨(propagate_labels.py 결과) 검수 페이지 서버.
-  C:/Users/SSAFY/miniforge3/envs/computer_vision/python.exe scripts/propagate_review.py      # http://127.0.0.1:8767
+  C:/Users/user/miniforge3/envs/computer_vision/python.exe scripts/propagate_review.py      # http://127.0.0.1:8767
 검수 결과: data/labels/field_1026/review.json  {사진: {"status": "ok"|"reject", "bad": [홀드 id...]}}
 검수 반영본: data/labels/field_1026/field_1026_reviewed.json  (정답 사진 + 'ok' 사진, 틀림 표시한 홀드 제외) - 저장할 때마다 새로 씀
 """

@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// PRB-001 문제 페이지. 자리 표시 화면 (S15P31A203-111), 범위 미정
+// PRB-001 문제 페이지. 자리 표시 화면 (DOL-111), 범위 미정
 @Composable
 fun ProblemScreen(
     onClimbClick: () -> Unit,

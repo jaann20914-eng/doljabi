@@ -6,7 +6,7 @@
 # COLMAP 실행 파일은 환경변수 COLMAP 으로 바꿀 수 있다 (기본: 노트북 경로, 없으면 PATH 의 colmap).
 set -e
 IMG=$1; WS=$2; RES=${3:-2000}; GPU=${4:-0}
-C=${COLMAP:-C:/Users/SSAFY/tools/colmap/COLMAP.bat}; command -v "$C" >/dev/null 2>&1 || [ -f "$C" ] || C=colmap
+C=${COLMAP:-C:/Users/user/tools/colmap/COLMAP.bat}; command -v "$C" >/dev/null 2>&1 || [ -f "$C" ] || C=colmap
 G1=${GPU%%,*}
 # CAM_PER_FOLDER=1 이면 하위 폴더마다 카메라 하나 (기기가 여러 대일 때). 기본은 전체 카메라 하나.
 [ "${CAM_PER_FOLDER:-0}" = 1 ] && CAMOPT="--ImageReader.single_camera_per_folder 1" || CAMOPT="--ImageReader.single_camera 1"

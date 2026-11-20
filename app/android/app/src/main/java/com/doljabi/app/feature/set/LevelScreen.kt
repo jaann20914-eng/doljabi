@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// SET-005 레벨 자동 인식. 자리 표시 화면 (S15P31A203-111), 범위 미정
+// SET-005 레벨 자동 인식. 자리 표시 화면 (DOL-111), 범위 미정
 @Composable
 fun LevelScreen(
     onRegisterClick: () -> Unit,

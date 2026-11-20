@@ -26,15 +26,15 @@ from PIL import Image, ImageDraw
 sys.stdout.reconfigure(encoding="utf-8")
 
 SETS = {
-    "detect": ({"v2": "C:/ssafy/ai/datasets/orackgarock_v2",
-                "ascent": "C:/ssafy/ai/datasets/ascent-spraywall"},
-               "C:/ssafy/ai/datasets/_cache/dedup", False),
-    "type": ({"v2": "C:/ssafy/ai/datasets/orackgarock_v2",
-              "orack": "C:/ssafy/ai/datasets/orackgarock",
-              "cai": "C:/ssafy/ai/datasets/climbing-ai-dataset",
-              "cseg": "C:/ssafy/ai/datasets/climbing-segmentation",
-              "test1": "C:/ssafy/ai/datasets/test-1"},
-             "C:/ssafy/ai/datasets/_cache/dedup_type", True),
+    "detect": ({"v2": "C:/work/ai/datasets/orackgarock_v2",
+                "ascent": "C:/work/ai/datasets/ascent-spraywall"},
+               "C:/work/ai/datasets/_cache/dedup", False),
+    "type": ({"v2": "C:/work/ai/datasets/orackgarock_v2",
+              "orack": "C:/work/ai/datasets/orackgarock",
+              "cai": "C:/work/ai/datasets/climbing-ai-dataset",
+              "cseg": "C:/work/ai/datasets/climbing-segmentation",
+              "test1": "C:/work/ai/datasets/test-1"},
+             "C:/work/ai/datasets/_cache/dedup_type", True),
 }
 SET_NAME = sys.argv[1] if len(sys.argv) > 1 else "detect"
 SOURCES, OUT, CROSS_KIND = SETS[SET_NAME]

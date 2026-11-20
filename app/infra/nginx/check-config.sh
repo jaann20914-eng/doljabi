@@ -5,14 +5,14 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 
-bash "$script_dir/render-config.sh" http test.p.ssafy.io "$tmp_dir/http.conf" >/dev/null
-bash "$script_dir/render-config.sh" https test.p.ssafy.io "$tmp_dir/https.conf" >/dev/null
+bash "$script_dir/render-config.sh" http doljabi.example.com "$tmp_dir/http.conf" >/dev/null
+bash "$script_dir/render-config.sh" https doljabi.example.com "$tmp_dir/https.conf" >/dev/null
 
-grep -q 'server_name test.p.ssafy.io;' "$tmp_dir/http.conf"
-grep -q 'server_name test.p.ssafy.io;' "$tmp_dir/https.conf"
+grep -q 'server_name doljabi.example.com;' "$tmp_dir/http.conf"
+grep -q 'server_name doljabi.example.com;' "$tmp_dir/https.conf"
 grep -q 'proxy_pass http://127.0.0.1:8080;' "$tmp_dir/https.conf"
 grep -q 'location \^~ /apk/' "$tmp_dir/https.conf"
-grep -q 'return 301 https://test.p.ssafy.io\$request_uri;' "$tmp_dir/https.conf"
+grep -q 'return 301 https://doljabi.example.com\$request_uri;' "$tmp_dir/https.conf"
 
 if grep -q 'return 301 https://\$host' "$tmp_dir/https.conf"; then
   echo "요청 Host를 HTTPS 리다이렉트 대상으로 사용하고 있어요" >&2
@@ -24,7 +24,7 @@ if grep -R -nE '(^|[^0-9])(5432|6379)([^0-9]|$)' "$script_dir" --include='*.temp
   exit 1
 fi
 
-# Jenkins(9090)는 HTTPS 의 웹훅 주소(location = /project/<작업 이름>)에서 POST 로만 넘길 수 있다 (S15P31A203-187)
+# Jenkins(9090)는 HTTPS 의 웹훅 주소(location = /project/<작업 이름>)에서 POST 로만 넘길 수 있다 (DOL-187)
 grep -q 'location = /project/backend-deploy {' "$tmp_dir/https.conf" || {
   echo "BE 배포 웹훅 주소(location = /project/backend-deploy)가 없어요" >&2
   exit 1
@@ -53,7 +53,7 @@ if ! awk '
   exit 1
 fi
 
-# 접속 기록에 주소 뒤 ?(쿼리)가 남지 않아야 한다. 근처 암장 찾기가 위치를 쿼리로 받는다 (S15P31A203-72)
+# 접속 기록에 주소 뒤 ?(쿼리)가 남지 않아야 한다. 근처 암장 찾기가 위치를 쿼리로 받는다 (DOL-72)
 for conf in "$tmp_dir/http.conf" "$tmp_dir/https.conf"; do
   name=$(basename "$conf")
   grep -q '^log_format doljabi_noquery ' "$conf" || {

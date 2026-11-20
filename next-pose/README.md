@@ -2,7 +2,7 @@
 
 떨어진 자리에서 나에게 맞는 다음 동작을 알려주는 AI 클라이밍 코치
 
-SSAFY 자율 프로젝트 · 팀 원동던 (A203)
+팀 원동던 · 팀 프로젝트
 
 10/25부터 앱·서버 배포를 멈추고 **다음 자세 추천 R&D** 만 한다. 이 저장소는 실험 저장소다.
 그전의 안드로이드 앱, 메인 서버, 인프라 코드는 태그 `service-final` 에 있다 (`git checkout service-final`).
@@ -16,9 +16,9 @@ SSAFY 자율 프로젝트 · 팀 원동던 (A203)
 | `experiments/<MMDD_이름>/` | 한 번 돌리고 결과를 남기는 스크립트. `src/` 를 import 한다. 자세한 기록은 [experiments/README.md](experiments/README.md) |
 | `tools/holdclick/` | 문제 홀드 클릭 도구 |
 | `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다. 예외: `test_v2_excluded.txt`(학습에서 빼는 영상)는 새 영상이 테스트 문제와 겹치면 `dataprep/check_leak.py --apply` 로 늘린다. 11/13 추가: `test_v3_videos.txt`(새 테스트), `train_dropped.txt`(문제를 확인하지 못해 학습에서 빼는 영상), `problems_1113.json`(고친 문제 묶음). 앞의 둘은 `run/` 에 있으면 `knn.load` 가 읽는다 |
-| `ai/sim2/` | 2번 채점 시뮬(캡슐 몸 + 정적 힘 평형). 다음 동작 후보가 3D 벽에서 물리적으로 가능한지 판정. 시작은 [ai/sim2/HANDOVER.md](ai/sim2/HANDOVER.md). 벽 데이터·재영님 입력·뷰어·서버 결과 포함 |
-| `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](jiwon/README.md) |
-| `ai/climbexp/` | 김효정 실험(홀드 검출, 손 접촉 판정, 다음 동작·루트 추천). 결과와 재현 방법은 [ai/climbexp/REPRODUCE.md](ai/climbexp/REPRODUCE.md) |
+| `ai/sim2/` | 2번 채점 시뮬(캡슐 몸 + 정적 힘 평형). 다음 동작 후보가 3D 벽에서 물리적으로 가능한지 판정. 시작은 [ai/sim2/HANDOVER.md](../physics-sim/sim2/HANDOVER.md). 벽 데이터·재영님 입력·뷰어·서버 결과 포함 |
+| `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](../docs/research-log/README.md) |
+| `ai/climbexp/` | 김효정 실험(홀드 검출, 손 접촉 판정, 다음 동작·루트 추천). 결과와 재현 방법은 [ai/climbexp/REPRODUCE.md](../hold-detection/climbexp/REPRODUCE.md) |
 | `docs/` | 서비스 때 문서. 갱신하지 않는다 |
 
 영상, npz, csv, pkl, 모델 가중치는 커밋하지 않는다(`.gitignore`). 데이터는 실행 폴더(`run/`)에 둔다.
@@ -58,7 +58,7 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 
 ### 문제 홀드 자동 식별
 
-홀드 검출은 [ai/climbexp/REPRODUCE.md](ai/climbexp/REPRODUCE.md) "홀드 검출" 절, 시작 홀드 색상 추출과 유사 색상 홀드 선택은 `experiments/1116_problem-hold-detect/`.
+홀드 검출은 [ai/climbexp/REPRODUCE.md](../hold-detection/climbexp/REPRODUCE.md) "홀드 검출" 절, 시작 홀드 색상 추출과 유사 색상 홀드 선택은 `experiments/1116_problem-hold-detect/`.
 
 | 날짜 | 실험 | 결과 | 코드 | Jira |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 ### 다음 동작 및 자세 추천 ① 손발을 어디로 움직일 것인가
 
 후보 모델은 `src/tf_curve.py`, 기준선은 `src/knn.py`. 최종 숫자는 11/13 "최종 학습"과 11/14 "다음 3자세" 줄.
-김효정의 다음 동작·루트 추천은 [ai/climbexp/REPRODUCE.md](ai/climbexp/REPRODUCE.md).
+김효정의 다음 동작·루트 추천은 [ai/climbexp/REPRODUCE.md](../hold-detection/climbexp/REPRODUCE.md).
 
 | 날짜 | 실험 | 결과 | 코드 | Jira |
 |---|---|---|---|---|
@@ -116,7 +116,7 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 
 ### 다음 동작 및 자세 추천 ③ 실제 벽에서도 그 자세를 유지할 수 있는가
 
-벽 3D 복원과 근육 모델 관절 한계는 [jiwon/README.md](jiwon/README.md)(1102~1113). 캡슐 모델 물리 판정 자세한 내용은 [ai/sim2/HANDOVER.md](ai/sim2/HANDOVER.md).
+벽 3D 복원과 근육 모델 관절 한계는 [jiwon/README.md](../docs/research-log/README.md)(1102~1113). 캡슐 모델 물리 판정 자세한 내용은 [ai/sim2/HANDOVER.md](../physics-sim/sim2/HANDOVER.md).
 
 | 날짜 | 실험 | 결과 | 코드 | Jira |
 |---|---|---|---|---|
@@ -132,7 +132,7 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 
 ```
 develop                               통합 줄기 (GitLab 기본 브랜치)
-feature/S15P31A203-{번호}-{설명}        작업 브랜치. develop 에서 따고 develop 으로 MR
+feature/doljabi-{번호}-{설명}        작업 브랜치. develop 에서 따고 develop 으로 MR
 master                                최종 제출 때 develop 을 합친다
 ```
 
@@ -142,10 +142,10 @@ master                                최종 제출 때 develop 을 합친다
 ## 커밋·MR
 
 ```
-S15P31A203-{번호} type: subject
+doljabi-{번호} type: subject
 ```
 
 - type: `feat` `fix` `docs` `style` `refactor` `test` `chore` `config`
-- MR 제목: `[S15P31A203-{번호}] 내용`
+- MR 제목: `[doljabi-{번호}] 내용`
 
-자세한 규칙은 [CLAUDE.md](CLAUDE.md) 와 노션의 [02. 깃 커밋 컨벤션](https://app.notion.com/p/3f8239a7dca78053986cee51455f8079), [03. 깃 브랜치 컨벤션](https://app.notion.com/p/3f8239a7dca78010929bd2e4f46f4a11)을 따른다.
+자세한 규칙은 [CLAUDE.md](CLAUDE.md) 와 노션의 02. 깃 커밋 컨벤션 (팀 노션), 03. 깃 브랜치 컨벤션 (팀 노션)을 따른다.

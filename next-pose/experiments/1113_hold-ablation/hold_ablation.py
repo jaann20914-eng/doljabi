@@ -1,4 +1,4 @@
-"""Does the candidate transformer use the hold positions it is given? (11/13, S15P31A203-439)
+"""Does the candidate transformer use the hold positions it is given? (11/13, DOL-439)
 
 The net (tf_curve.Net) reads 4 limb tokens and up to 48 hold tokens; afterwards knn.snap moves every hold arrival to
 the nearest known hold within 0.5 arm and drops it when there is none. So a net that only guessed a direction from the

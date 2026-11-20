@@ -1,7 +1,7 @@
 # wallmesh — 1102 A벽 메시 정합·홀드 라벨
 
 `1102암장_벽메시` zip(1~7단계)과 `hold_editor.html` 의 메시를 A벽 `wall_frame.json` 좌표에 맞추고,
-편집기 면 라벨을 `holds_3d.json` 홀드 ID로 다시 매긴다. Jira: S15P31A203-315
+편집기 면 라벨을 `holds_3d.json` 홀드 ID로 다시 매긴다. Jira: DOL-315
 
 데이터는 커밋하지 않는다. 경로는 인자로 받는다.
 

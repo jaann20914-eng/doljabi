@@ -72,7 +72,7 @@ out/                    결과 중 글·표(txt, csv)만. 큰 파일·영상·�
 
 - 이 폴더 안의 파일(`out/…`, `나눔표.csv`)은 스크립트 위치 기준 상대경로로 찾는다. **폴더 밖 자료 7줄만 원래 컴퓨터 기준 절대경로**다 (아래 '나중에 정리할 것' 표). 벽 라벨은 옆 폴더 `../1026_hold-detect/`에서 상대경로로 읽는다
 - 라벨 CSV는 `build_split.py`에 실행할 때 경로를 넘긴다 (박힌 경로 없음)
-- 환경 세 개: 포즈 뽑기·비교는 `.venv_pose` (onnxruntime-gpu, rtmlib), 전처리·점검은 `.venv` (numpy·pandas·opencv, MediaPipe 비교 포함), 학습은 `C:\ssafy\ai\.venv` (torch, CUDA). 환경은 올리지 않음
+- 환경 세 개: 포즈 뽑기·비교는 `.venv_pose` (onnxruntime-gpu, rtmlib), 전처리·점검은 `.venv` (numpy·pandas·opencv, MediaPipe 비교 포함), 학습은 `C:\work\ai\.venv` (torch, CUDA). 환경은 올리지 않음
 - 데이터(영상·라벨)는 안 들어 있어서 이 폴더만으로는 처음부터 다시 돌릴 수 없다. 숫자 확인은 `out/`의 txt로
 - 포즈 모델 비교(`pose_compare_*.py`, 5단계)는 RTMW-l로 정한 근거를 남기는 기록용. 다시 돌리려면 실패 영상·프레임 시각 파일, 고친 정답 점(`pose_fix_input.csv`), 예전 MediaPipe 결과(`out/pose/pose_2d.csv`), 샘플 원본 영상 20개가 필요한데 모두 안 올림 (영상은 사람이 나오고, 나머지는 영상 없이는 못 씀)
 - 벽 라벨은 `../1026_hold-detect/data/new_walls_11/new_walls_11_coco.json`을 읽는다 (`build_hold_maps.py`의 `LABEL`). 검토 끝 11장만 든 파일로, 실험 때 쓴 15장짜리 원본 JSON(검토 안 된 4장 포함, 그중 `20261026_213139`는 홀드 검출 모델 테스트셋)에서 11장을 뽑은 것이고 라벨이 똑같다 (영상마다 홀드·볼륨·다운홀드·테이프 개수가 맵 만들 때 기록과 같은 것 확인). 맵을 다시 만들려면 빈 벽 사진(`out/wall/`, 안 올림)이 더 필요하다
@@ -87,9 +87,9 @@ out/                    결과 중 글·표(txt, csv)만. 큰 파일·영상·�
 | `make_wall.py` (20) | `VIDEO_DIR` | 〃 | 〃 |
 | `make_pose_fix_sheet.py` (23) | `VIDEO_DIR` | 〃 | 〃 |
 | `pose_compare_sample.py` (20) | `VIDEO_DIR` | 〃 | 〃 |
-| `pose_compare_gt.py` (17) | `SRC` | `C:\Users\SSAFY\Downloads\파일들` | 포즈 비교 ①용 실패 영상 `20261026_202928.mp4`, `fail_timestamps.csv` |
+| `pose_compare_gt.py` (17) | `SRC` | `C:\Users\user\Downloads\파일들` | 포즈 비교 ①용 실패 영상 `20261026_202928.mp4`, `fail_timestamps.csv` |
 | `pose_compare_hands.py` (61) | `score_gt` 안 `src` | 〃 | 〃 |
-| `hold_predict.py` (19) | `MODEL` | `C:\ssafy\ai\runs\detect_v1_640\weights\best.pt` | 예전 홀드 검출 모델 |
+| `hold_predict.py` (19) | `MODEL` | `C:\work\ai\runs\detect_v1_640\weights\best.pt` | 예전 홀드 검출 모델 |
 
 ## 저장소에 없는 것 (11/11 업로드 기준)
 

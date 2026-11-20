@@ -16,12 +16,12 @@
     { "id": "postgres", "type": "database", "label": "PostgreSQL 16", "sublabel": "매일 03:15 백업", "pos": [530, 60], "size": [160, 64] },
     { "id": "redis", "type": "database", "label": "Redis 8", "sublabel": "로그인 토큰 · AOF", "pos": [710, 60], "size": [160, 64] },
     { "id": "jenkins", "type": "backend", "label": "Jenkins", "sublabel": "127.0.0.1:9090 · SSH 터널", "pos": [620, 440], "size": [160, 64] },
-    { "id": "gitlab", "type": "external", "label": "GitLab", "sublabel": "lab.ssafy.com", "pos": [620, 640], "size": [160, 64] },
+    { "id": "gitlab", "type": "external", "label": "GitLab", "sublabel": "gitlab.example.com", "pos": [620, 640], "size": [160, 64] },
     { "id": "mm", "type": "external", "label": "Mattermost", "sublabel": "빌드·배포 알림", "pos": [930, 440], "size": [160, 64] },
     { "id": "ai", "type": "backend", "label": "FastAPI AI 서버", "sublabel": "다음 자세 분석 · :8000","pos": [1140, 250], "size": [160, 64] }
   ],
   "boundaries": [
-    { "kind": "region", "label": "메인 서버 · SSAFY EC2 (x86)", "wraps": ["nginx", "be", "postgres", "redis", "jenkins"], "pad": 20 },
+    { "kind": "region", "label": "메인 서버 · EC2 (x86)", "wraps": ["nginx", "be", "postgres", "redis", "jenkins"], "pad": 20 },
     { "kind": "security-group", "label": "doljabi-data · 내부 전용", "wraps": ["postgres", "redis"], "pad": 14 },
     { "kind": "region", "label": "AI 서버 · EC2 c6g.xlarge (ARM64, 교보재)", "wraps": ["ai"], "pad": 20 }
   ],

@@ -7,7 +7,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// FDB-003 피드백 결과. 자리 표시 화면 (S15P31A203-111), 실제 화면은 S15P31A203-139 에서 만든다
+// FDB-003 피드백 결과. 자리 표시 화면 (DOL-111), 실제 화면은 DOL-139 에서 만든다
 @Composable
 fun FeedbackScreen(
     onDoneClick: () -> Unit,

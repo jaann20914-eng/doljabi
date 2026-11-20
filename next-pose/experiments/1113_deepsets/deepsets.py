@@ -1,4 +1,4 @@
-"""What does attention add to the candidate model? Transformer vs DeepSets, everything else the same (11/13, S15P31A203-440).
+"""What does attention add to the candidate model? Transformer vs DeepSets, everything else the same (11/13, DOL-440).
 
 hold_ablation.py (439): without hold tokens the net loses 0.09 of recall@10 (all holds of the problem), so the hold
 tokens matter. Is that gain attention (every token picks which other tokens to read), or is a summary of the hold set

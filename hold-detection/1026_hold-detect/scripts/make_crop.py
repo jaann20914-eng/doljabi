@@ -58,21 +58,21 @@ PAD = 0.2
 SIZE = 224
 FILL = (114, 114, 114)
 
-DATASETS = "C:/ssafy/ai/datasets"
+DATASETS = "C:/work/ai/datasets"
 OPEN = {"v2": "orackgarock_v2", "orack": "orackgarock", "cai": "climbing-ai-dataset",
         "cseg": "climbing-segmentation", "test1": "test-1"}
 FIELD_SRC = "H:/내 드라이브/돌잡이_영상/07_팀원간공유자료/01_1026암장홀드라벨링지원정리"
-FIELD_SPLIT = "C:/ssafy/ai/datasets/_cache/field1026/field_split.csv"
-PAIRS = "C:/ssafy/ai/datasets/_cache/dedup_type/pairs.csv"
+FIELD_SPLIT = "C:/work/ai/datasets/_cache/field1026/field_split.csv"
+PAIRS = "C:/work/ai/datasets/_cache/dedup_type/pairs.csv"
 SAME = 0.97          # find_duplicates/plan_split 과 같은 기준
-TILES_CSV = "C:/ssafy/ai/datasets/_cache/v2_tiles/tiles.csv"
-SCENE_CSV = "C:/ssafy/ai/datasets/_cache/scene/scene_links.csv"
-SAME_CSV = "C:/ssafy/ai/datasets/_cache/scene/same_photos.csv"
+TILES_CSV = "C:/work/ai/datasets/_cache/v2_tiles/tiles.csv"
+SCENE_CSV = "C:/work/ai/datasets/_cache/scene/scene_links.csv"
+SAME_CSV = "C:/work/ai/datasets/_cache/scene/same_photos.csv"
 SIX_LIKE = {"jug", "jugs", "crimp", "sloper", "pinch", "pocket", "poket", "jib", "chip"}   # 같은 사진 중 남길 것 고를 때만 씀
 KEEP_ORDER = {"orack": 0, "cseg": 1, "test1": 2, "cai": 3, "v2": 4}
 COLLAGE, TILE = 640, 320
 TILE_XY = {"q0": (0, 0), "q1": (320, 0), "q2": (0, 320), "q3": (320, 320)}
-OUT = "C:/ssafy/ai/datasets/_cache/crops"
+OUT = "C:/work/ai/datasets/_cache/crops"
 CROP_PAD = PAD       # 실행 때 --pad 로 바꾼다(여백 비교용). make_crop() 의 기본값은 그대로 PAD
 JPEG_Q = 95
 

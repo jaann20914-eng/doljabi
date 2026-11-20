@@ -117,7 +117,7 @@ object DoljabiBorder {
     val Thick = 2.dp
 }
 
-// 컴포넌트 크기 (S15P31A203-86 에서 추가). v7 값을 4dp 단위에 가깝게 맞췄다
+// 컴포넌트 크기 (DOL-86 에서 추가). v7 값을 4dp 단위에 가깝게 맞췄다
 object DoljabiSize {
     val Button = 56.dp // 주 · 보조 · 카메라 버튼 높이
     val ButtonIcon = 20.dp // 버튼 안 아이콘

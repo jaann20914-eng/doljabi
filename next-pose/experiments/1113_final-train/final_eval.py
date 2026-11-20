@@ -1,4 +1,4 @@
-"""The frozen model: validation, then the test sets ONCE (11/13, S15P31A203-470).
+"""The frozen model: validation, then the test sets ONCE (11/13, DOL-470).
 
 Frozen (nothing below is changed after the test is scored):
   data   : knn.load with test_v2_excluded.txt (55), test_v3_videos.txt, train_dropped.txt (469) -> 135 training videos

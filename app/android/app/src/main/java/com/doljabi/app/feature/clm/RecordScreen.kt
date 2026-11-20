@@ -11,7 +11,7 @@ import com.doljabi.app.core.designsystem.component.PlaceholderAction
 import com.doljabi.app.core.designsystem.component.PlaceholderScreen
 import com.doljabi.app.core.designsystem.theme.DoljabiTheme
 
-// CLM-001 녹화 대기 · CLM-001B 등반 중. 자리 표시 화면 (S15P31A203-111), 실제 화면은 S15P31A203-137 에서 만든다
+// CLM-001 녹화 대기 · CLM-001B 등반 중. 자리 표시 화면 (DOL-111), 실제 화면은 DOL-137 에서 만든다
 // 대기와 등반 중은 같은 라우트의 상태다. 취소는 화면을 옮기지 않고 저장 없이 대기 상태로 돌아간다
 @Composable
 fun RecordScreen(

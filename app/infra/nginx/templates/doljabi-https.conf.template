@@ -1,4 +1,4 @@
-# 접속 기록에는 주소 뒤 ?(쿼리)와 Referer 를 남기지 않는다 (S15P31A203-72)
+# 접속 기록에는 주소 뒤 ?(쿼리)와 Referer 를 남기지 않는다 (DOL-72)
 # 근처 암장 찾기 API 가 위치(위도·경도)를 쿼리로 받아서, 기본 형식(combined)이면 위치가 기록에 남는다 (개인정보처리방침 "위치 저장 안 함")
 log_format doljabi_noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_user_agent"';
 
@@ -72,7 +72,7 @@ server {
         add_header Content-Disposition "attachment" always;
     }
 
-    # GitLab 웹훅 → Jenkins (S15P31A203-187). Jenkins 작업 하나의 웹훅 주소만 정확히 일치할 때 POST 로 넘긴다.
+    # GitLab 웹훅 → Jenkins (DOL-187). Jenkins 작업 하나의 웹훅 주소만 정확히 일치할 때 POST 로 넘긴다.
     # Jenkins 관리 화면과 다른 경로는 열지 않는다 (아래 location / 가 404). 비밀 토큰은 Jenkins 작업 설정이 검사한다.
     # 작업을 추가하면 같은 모양의 location = /project/<작업 이름> 을 하나씩 더한다.
     location = /project/backend-deploy {
@@ -90,7 +90,7 @@ server {
         proxy_read_timeout 30s;
     }
 
-    # 앱 APK 자동 빌드 작업 웹훅 (S15P31A203-194, android/Jenkinsfile)
+    # 앱 APK 자동 빌드 작업 웹훅 (DOL-194, android/Jenkinsfile)
     location = /project/android-apk {
         limit_except POST {
             deny all;
