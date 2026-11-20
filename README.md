@@ -60,7 +60,7 @@ doljabi/
 ├── physics-sim/        물리 시뮬레이션(캡슐 모델 · 힘 평형)과 입력 데이터
 ├── labeling-tools/     라벨링 · 검수 · 3D 편집 웹 도구 (HTML)
 ├── app/                서비스 시절 코드 — android · backend · infra · 문서
-└── docs/               날짜별 연구 기록, 데이터 탐색(EDA)
+└── docs/               날짜별 연구 기록, 데이터 탐색(EDA), 데이터 받는 곳(DATA.md)
 ```
 
 폴더 안은 `MMDD_주제/`(그날의 실험: `scripts/` 코드, `results/` · `figures/` 결과, `tools/` 화면, `README.md` 기록)와 여러 실험이 함께 쓰는 모듈(`src/`, `sim2/`, `climbexp/` 등)로 되어 있습니다.
@@ -124,7 +124,7 @@ doljabi/
 
 ## 4. 실행과 데이터
 
-- **데이터는 저장소에 없습니다.** 암장 영상, 사진 원본, 점 구름, 모델 가중치, 중간 결과(`*.npz` · `*.pt` · `*.mp4` 등)는 용량과 초상권 때문에 올리지 않았습니다. 결과 그림 · 요약 json · 작은 예시만 들어 있습니다.
+- **데이터는 Releases 에 있습니다.** 암장 사진 · 영상, LiDAR · 점 구름, 데이터셋 · 라벨, 모델 가중치, 실험 결과 전체(약 97GB)를 zip 으로 나눠 올렸습니다. 묶음 목록과 푸는 방법은 [docs/DATA.md](docs/DATA.md). 저장소 안에는 결과 그림 · 요약 json · 작은 예시만 있습니다.
 - 스크립트는 **원래 작업 폴더 구조**를 기준으로 경로를 잡습니다. 폴더를 기능별로 다시 묶으면서 코드 안의 경로는 고치지 않았으므로, 그대로 실행하려면 각 폴더 README 의 "실행" 설명에 맞춰 데이터 폴더와 `PYTHONPATH` 를 잡아야 합니다.
   - `next-pose/src` · `experiments` → [next-pose/README.md](next-pose/README.md)
   - 날짜 폴더(`MMDD_주제/scripts`) → `ROOT/scripts`, `ROOT/out`, `ROOT/data` 기준 ([docs/research-log](docs/research-log/README.md))
