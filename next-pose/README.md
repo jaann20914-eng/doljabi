@@ -1,11 +1,7 @@
-# 돌잡이
+# 다음 자세 추천 (next-pose)
 
-떨어진 자리에서 나에게 맞는 다음 동작을 알려주는 AI 클라이밍 코치
-
-팀 원동던 · 팀 프로젝트
-
-10/25부터 앱·서버 배포를 멈추고 **다음 자세 추천 R&D** 만 한다. 이 저장소는 실험 저장소다.
-그전의 안드로이드 앱, 메인 서버, 인프라 코드는 태그 `service-final` 에 있다 (`git checkout service-final`).
+떨어진 자리에서 다음에 손발을 어디로 옮길지 후보를 내는 모델과 그 실험 기록입니다.
+이 문서의 경로는 모두 이 폴더(`next-pose/`) 기준입니다.
 
 ## 폴더
 
@@ -14,12 +10,11 @@
 | `src/` | 서로 import 하는 코드. `knn.py`(데이터 로딩·채점·kNN 기준선), `tf_curve.py`(트랜스포머 후보 모델), `coarse_check.py`(물리 규칙 기반 후보 필터링), `eff_rank.py`(하중·이동 거리 정렬) |
 | `dataprep/` | 데이터 만들기. `label_pose.py`(스켈레톤 추출), `build_table.py`(학습표), `group_problems.py`·`make_test_v2.py`(테스트 v2), `movefilter/`(동작 거르기·라벨 시트) |
 | `experiments/<MMDD_이름>/` | 한 번 돌리고 결과를 남기는 스크립트. `src/` 를 import 한다. 자세한 기록은 [experiments/README.md](experiments/README.md) |
-| `tools/holdclick/` | 문제 홀드 클릭 도구 |
-| `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드). 바꾸지 않는다. 예외: `test_v2_excluded.txt`(학습에서 빼는 영상)는 새 영상이 테스트 문제와 겹치면 `dataprep/check_leak.py --apply` 로 늘린다. 11/13 추가: `test_v3_videos.txt`(새 테스트), `train_dropped.txt`(문제를 확인하지 못해 학습에서 빼는 영상), `problems_1113.json`(고친 문제 묶음). 앞의 둘은 `run/` 에 있으면 `knn.load` 가 읽는다 |
-| `ai/sim2/` | 2번 채점 시뮬(캡슐 몸 + 정적 힘 평형). 다음 동작 후보가 3D 벽에서 물리적으로 가능한지 판정. 시작은 [ai/sim2/HANDOVER.md](../physics-sim/sim2/HANDOVER.md). 벽 데이터·재영님 입력·뷰어·서버 결과 포함 |
-| `jiwon/<MMDD>/` | 박지원 날짜별 실험(홀드 분석, 벽 3D, 다음 자세). [jiwon/README.md](../docs/research-log/README.md) |
-| `ai/climbexp/` | 김효정 실험(홀드 검출, 손 접촉 판정, 다음 동작·루트 추천). 결과와 재현 방법은 [ai/climbexp/REPRODUCE.md](../hold-detection/climbexp/REPRODUCE.md) |
-| `docs/` | 서비스 때 문서. 갱신하지 않는다 |
+| `data/splits/` | 고정 분할 사본(test 영상 목록, 문제 묶음, 문제 홀드) |
+| `1104_labeler-spec` ~ `1108_rank-retrain`, `1115_testset-and-new-videos` | 박지원 날짜별 실험: 동작 라벨링, 홀드 지도·순위 모델, 유사 루트 평가, 테스트셋 준비 |
+| `nextpose/` | 초기 다음 동작 탐색 코드 |
+
+관련 폴더: 홀드 검출·문제 홀드는 [../hold-detection](../hold-detection), 벽 3D 는 [../wall-3d](../wall-3d), 물리 판정은 [../physics-sim](../physics-sim).
 
 영상, npz, csv, pkl, 모델 가중치는 커밋하지 않는다(`.gitignore`). 데이터는 실행 폴더(`run/`)에 둔다.
 
@@ -29,7 +24,7 @@
 `src/` 는 `PYTHONPATH` 로 준다. `data/splits/` 의 파일은 `run/` 에 복사해 둔다.
 
 ```bash
-R=<repo>
+R=<repo>/next-pose
 cd <run 폴더>                                   # moves.npz, moves.csv, out/, data/splits 의 파일들
 python $R/src/knn.py                            # kNN 기준선
 python $R/src/tf_curve.py                       # 트랜스포머 후보
@@ -58,11 +53,11 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 
 ### 문제 홀드 자동 식별
 
-홀드 검출은 [ai/climbexp/REPRODUCE.md](../hold-detection/climbexp/REPRODUCE.md) "홀드 검출" 절, 시작 홀드 색상 추출과 유사 색상 홀드 선택은 `experiments/1116_problem-hold-detect/`.
+홀드 검출은 [ai/climbexp/REPRODUCE.md](../hold-detection/climbexp/REPRODUCE.md) "홀드 검출" 절, 시작 홀드 색상 추출과 유사 색상 홀드 선택은 `../hold-detection/1116_problem-hold-detect/`.
 
 | 날짜 | 실험 | 결과 | 코드 | Jira |
 |---|---|---|---|---|
-| 10/26~11/11 | 홀드 검출·종류 분류 (유진) | 처음 보는 암장 벽에서 쓸 만한 수준이 안 나와 중단. 종류 6종 51.4%(검증 홀드 179개, '전부 저그' 42.5%와 구분 안 됨) | `experiments/1026_hold-detect/` | 284, 293~298, 400~406, 408 |
+| 10/26~11/11 | 홀드 검출·종류 분류 (유진) | 처음 보는 암장 벽에서 쓸 만한 수준이 안 나와 중단. 종류 6종 51.4%(검증 홀드 179개, '전부 저그' 42.5%와 구분 안 됨) | `../hold-detection/1026_hold-detect/` | 284, 293~298, 400~406, 408 |
 | 11/16 | 문제 홀드 자동 검출(출발 홀드 색으로 고른 목록 대 팀1 클릭) | 영상 53개, 사람 홀드 605개, 출발할 때 두 손으로 잡은 홀드만 기준(꼭대기 홀드 안 씀). 재현율 / 정밀도: 처음 방식(첫 장면 평균 색, 8비트 Lab 거리) 41.5 / 28.4 → 색 읽기 개선 44.3 / 45.1 → 색상각 20° 비교 75.5 / 37.1 → 볼륨 포함 78.2 / 37.1(영상당 홀드 104개 중 24개, 무작위로 고르면 10.1%). 촬영 묶음 부트스트랩 69~83 / 29~49. 옅은 색 규칙(climb-exp 11/12 기본)은 79.2 / 31.5 라 끔. 출발 전 장면에서 색 읽기는 76.2 / 35.3 이라 안 씀. 홀드 찾기(시험 사진 13장) 공개 데이터만 89.8% → 우리 암장 사진 파인튜닝 92.2% | `experiments/1116_problem-hold-detect/eval_problem_holds.py` | 483 |
 
 ### 다음 동작 및 자세 추천 ① 손발을 어디로 움직일 것인가
@@ -127,25 +122,3 @@ PYTHONPATH=$R/src python $R/experiments/1110_coarse-eval/eval_coarse.py
 1. `experiments/<MMDD_이름>/` 폴더를 만들고 스크립트를 넣는다.
 2. 다른 실험이 import 하게 된 코드는 `src/` 로 옮긴다.
 3. 결과 숫자를 위 묶음 중 맞는 곳에 날짜순으로 한 줄, 자세한 내용을 `experiments/README.md` 에 적는다. 안 된 실험도 적는다.
-
-## 브랜치
-
-```
-develop                               통합 줄기 (GitLab 기본 브랜치)
-feature/doljabi-{번호}-{설명}        작업 브랜치. develop 에서 따고 develop 으로 MR
-master                                최종 제출 때 develop 을 합친다
-```
-
-- `develop`, `master` 에는 직접 push 하지 않는다.
-- 배포가 없으므로 `release/*`, `hotfix/*`, `<part>/dev`, `<part>/jenkins` 는 쓰지 않는다.
-
-## 커밋·MR
-
-```
-doljabi-{번호} type: subject
-```
-
-- type: `feat` `fix` `docs` `style` `refactor` `test` `chore` `config`
-- MR 제목: `[doljabi-{번호}] 내용`
-
-자세한 규칙은 [CLAUDE.md](CLAUDE.md) 와 노션의 02. 깃 커밋 컨벤션 (팀 노션), 03. 깃 브랜치 컨벤션 (팀 노션)을 따른다.
